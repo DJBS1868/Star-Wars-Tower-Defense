@@ -10,6 +10,328 @@ const TOWER_ART = 1.32;
 const ENEMY_ART = 2.02;
 
 /* ============================================================
+   TOWER SKINS
+   The same tower silhouettes are re-dressed for every planet.
+   Armour, cloth, metal and construction-pad tones shift so a
+   Trooper Nest on Hoth reads as snow gear while the Kamino one
+   keeps the clean white clone finish.
+   ============================================================ */
+
+const TOWER_SKINS = {
+  desert: {
+    baseOuter: '#574b3a', baseMid: '#7d6a50', baseRim: '#b2946a', baseIn: '#3a332a',
+    armor: '#e9ddc2', armorShade: '#b7a582', armorLine: '#8b7759',
+    cloth: '#c9a878', clothShade: '#9c7a4c', leather: '#7a5c3b',
+    metal: '#9a927f', metalDark: '#5e584a', glow: '#ffcf74',
+    trim: '#d8ad66', tarp: '#ad8552', terrain: 'sand',
+  },
+  ice: {
+    baseOuter: '#465b68', baseMid: '#6d8794', baseRim: '#b6d3de', baseIn: '#31434d',
+    armor: '#eef7fb', armorShade: '#b6cfda', armorLine: '#7f9daa',
+    cloth: '#c9dde6', clothShade: '#95b3c0', leather: '#65808d',
+    metal: '#a3b6c0', metalDark: '#5f7783', glow: '#bfeaff',
+    trim: '#8fd8f0', tarp: '#a9c9d6', terrain: 'snow',
+  },
+  lava: {
+    baseOuter: '#3a2a26', baseMid: '#57403a', baseRim: '#8a5a44', baseIn: '#241a18',
+    armor: '#8d8178', armorShade: '#5d544d', armorLine: '#38312c',
+    cloth: '#6a4a3c', clothShade: '#4a3028', leather: '#33241f',
+    metal: '#7a665a', metalDark: '#42332d', glow: '#ff8a45',
+    trim: '#ff7339', tarp: '#7c4430', terrain: 'ember',
+  },
+  forest: {
+    baseOuter: '#3f4a32', baseMid: '#5c6a45', baseRim: '#93a56a', baseIn: '#2a3322',
+    armor: '#b9c0a0', armorShade: '#89926f', armorLine: '#5e6748',
+    cloth: '#7d8a5c', clothShade: '#596440', leather: '#4b5134',
+    metal: '#8a8b70', metalDark: '#525542', glow: '#c9f08a',
+    trim: '#a9d46a', tarp: '#6f7d4c', terrain: 'moss',
+  },
+  ocean: {
+    baseOuter: '#566a72', baseMid: '#8098a2', baseRim: '#c3dde5', baseIn: '#3c4d54',
+    armor: '#f2f8fa', armorShade: '#c4d9e1', armorLine: '#8fb0bd',
+    cloth: '#bcd9e4', clothShade: '#8fb6c5', leather: '#6e93a1',
+    metal: '#b2c6cf', metalDark: '#6c8792', glow: '#8fe6ff',
+    trim: '#7fd8f5', tarp: '#a7ccd9', terrain: 'rain',
+  },
+  canyon: {
+    baseOuter: '#4f362c', baseMid: '#744a38', baseRim: '#a9674a', baseIn: '#33231d',
+    armor: '#b8a08c', armorShade: '#8a7160', armorLine: '#5d493d',
+    cloth: '#a56246', clothShade: '#7a4632', leather: '#573427',
+    metal: '#8f7564', metalDark: '#564137', glow: '#ff9a5c',
+    trim: '#e8845a', tarp: '#8a4d36', terrain: 'dust',
+  },
+};
+
+function towerSkin(theme) {
+  return TOWER_SKINS[theme] || TOWER_SKINS.desert;
+}
+
+/* A small clone-trooper figure seen from the game's three-quarter
+   top-down angle. Reads as a soldier rather than a blob: helmet dome,
+   dark T-visor, armoured chest, shoulder bells and a blaster. */
+function drawTrooperFig(ctx, x, y, skin, opts = {}) {
+  const s = opts.scale || 1;
+  const lvl = opts.level || 1;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // shadow
+  ctx.fillStyle = 'rgba(20, 14, 9, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0.8, 2.2, 3.4, 2.0, 0, 0, TAU);
+  ctx.fill();
+
+  // legs / boots
+  ctx.strokeStyle = skin.armorShade;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-1.2, -1.1); ctx.lineTo(-4.2, -1.8);
+  ctx.moveTo(-1.2, 1.1); ctx.lineTo(-4.2, 1.8);
+  ctx.stroke();
+  ctx.strokeStyle = skin.metalDark;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-4.0, -1.8); ctx.lineTo(-4.8, -1.8);
+  ctx.moveTo(-4.0, 1.8); ctx.lineTo(-4.8, 1.8);
+  ctx.stroke();
+
+  // torso armour
+  const body = ctx.createLinearGradient(-2.5, -2, 2.5, 2);
+  body.addColorStop(0, skin.armor);
+  body.addColorStop(0.62, skin.armorShade);
+  body.addColorStop(1, skin.armorLine);
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.ellipse(-0.4, 0, 3.1, 2.7, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = skin.armorLine;
+  ctx.lineWidth = 0.45;
+  ctx.stroke();
+
+  // chest plate seam + belt
+  ctx.strokeStyle = 'rgba(40, 38, 34, 0.5)';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(-0.2, -2.1);
+  ctx.lineTo(-0.2, 2.1);
+  ctx.stroke();
+  ctx.fillStyle = skin.clothShade;
+  roundRect(ctx, -2.6, -2.2, 1.0, 4.4, 0.5);
+  ctx.fill();
+
+  // shoulder bells
+  for (const sy of [-2.5, 2.5]) {
+    ctx.fillStyle = skin.armor;
+    ctx.beginPath();
+    ctx.ellipse(0.4, sy, 1.7, 1.3, sy * 0.12, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = skin.armorLine;
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
+  }
+  // rank stripe on one shoulder
+  ctx.strokeStyle = skin.trim;
+  ctx.lineWidth = lvl >= 3 ? 0.8 : 0.5;
+  ctx.beginPath();
+  ctx.moveTo(-0.3, -3.35);
+  ctx.lineTo(1.1, -3.05);
+  ctx.stroke();
+
+  // helmet
+  const helm = ctx.createRadialGradient(1.1, -0.9, 0.2, 1.1, -0.9, 3.2);
+  helm.addColorStop(0, '#ffffff');
+  helm.addColorStop(0.35, skin.armor);
+  helm.addColorStop(1, skin.armorShade);
+  ctx.fillStyle = helm;
+  ctx.beginPath();
+  ctx.arc(0.9, 0, 2.55, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = skin.armorLine;
+  ctx.lineWidth = 0.4;
+  ctx.stroke();
+
+  // T-visor
+  ctx.fillStyle = '#1b1d1f';
+  ctx.beginPath();
+  ctx.moveTo(2.1, -0.65);
+  ctx.lineTo(3.3, -0.55);
+  ctx.lineTo(3.3, 0.55);
+  ctx.lineTo(2.1, 0.65);
+  ctx.lineTo(1.7, 0.2);
+  ctx.lineTo(1.7, -0.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#0d0e0f';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(3.2, 0);
+  ctx.lineTo(2.0, 0);
+  ctx.stroke();
+
+  // brow trim + breather
+  ctx.strokeStyle = skin.trim;
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.arc(0.9, 0, 2.55, -0.9, 0.9);
+  ctx.stroke();
+  ctx.fillStyle = skin.metalDark;
+  ctx.beginPath();
+  ctx.arc(2.55, 1.15, 0.42, 0, TAU);
+  ctx.fill();
+
+  if (opts.backpack) {
+    ctx.fillStyle = skin.clothShade;
+    roundRect(ctx, -4.3, -1.5, 1.8, 3.0, 0.7);
+    ctx.fill();
+  }
+  if (opts.gun) {
+    ctx.strokeStyle = skin.metalDark;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(1.4, -0.5);
+    ctx.lineTo(6.4, -0.5);
+    ctx.stroke();
+    ctx.fillStyle = skin.metal;
+    roundRect(ctx, 3.6, -1.15, 3.2, 1.3, 0.4);
+    ctx.fill();
+    ctx.fillStyle = skin.metalDark;
+    ctx.fillRect(6.1, -0.85, 0.9, 0.7);
+  }
+  ctx.restore();
+}
+
+/* Mandalorian-style helmet used by the Bounty Hunter tower. */
+function drawMandoHelmet(ctx, x, y, r, skin, glow) {
+  const helm = ctx.createLinearGradient(x, y - r, x, y + r);
+  helm.addColorStop(0, skin.metal);
+  helm.addColorStop(0.55, skin.metalDark);
+  helm.addColorStop(1, '#2a2622');
+  ctx.fillStyle = helm;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = skin.trim;
+  ctx.lineWidth = 0.55;
+  ctx.stroke();
+
+  // cheek shading
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.35, y + r * 0.25, r * 0.8, 0.6, 2.5);
+  ctx.fill();
+
+  // T-visor
+  ctx.fillStyle = '#121417';
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.78, y - r * 0.22);
+  ctx.lineTo(x - r * 0.2, y - r * 0.36);
+  ctx.lineTo(x + r * 0.2, y - r * 0.36);
+  ctx.lineTo(x + r * 0.78, y - r * 0.22);
+  ctx.lineTo(x + r * 0.62, y + r * 0.02);
+  ctx.lineTo(x + r * 0.16, y - r * 0.06);
+  ctx.lineTo(x + r * 0.12, y + r * 0.55);
+  ctx.lineTo(x - r * 0.12, y + r * 0.55);
+  ctx.lineTo(x - r * 0.16, y - r * 0.06);
+  ctx.lineTo(x - r * 0.62, y + r * 0.02);
+  ctx.closePath();
+  ctx.fill();
+  // visor glint
+  ctx.fillStyle = `rgba(255, 231, 180, ${0.35 + glow * 0.35})`;
+  ctx.beginPath();
+  ctx.ellipse(x + r * 0.34, y - r * 0.24, r * 0.16, r * 0.07, -0.2, 0, TAU);
+  ctx.fill();
+  // rangefinder
+  ctx.strokeStyle = skin.metalDark;
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(x + r * 0.55, y - r * 0.72);
+  ctx.lineTo(x + r * 0.9, y - r * 1.02);
+  ctx.stroke();
+  ctx.fillStyle = skin.glow;
+  ctx.beginPath();
+  ctx.arc(x + r * 0.92, y - r * 1.04, 0.55, 0, TAU);
+  ctx.fill();
+}
+
+/* Terrain dressing around the construction pad, so each planet's
+   towers feel planted in that world's ground. */
+function drawPadTerrain(ctx, skin, time, phase) {
+  const g = skin.terrain;
+  if (g === 'snow') {
+    ctx.fillStyle = 'rgba(245, 252, 255, 0.85)';
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.9 + 0.4;
+      const r = 15.5 + (i % 2) * 1.8;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * r, Math.sin(a) * r * 0.62 + 3, 2.6 + (i % 3), 1.2, a, 0, TAU);
+      ctx.fill();
+    }
+  } else if (g === 'moss') {
+    ctx.fillStyle = 'rgba(128, 156, 78, 0.7)';
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9 + 0.2;
+      const r = 15.2 + (i % 3) * 1.1;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r * 0.7 + 2, 1.0 + (i % 2) * 0.5, 0, TAU);
+      ctx.fill();
+    }
+  } else if (g === 'ember') {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.3 + phase;
+      const r = 15.8 + (i % 2) * 1.6;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r * 0.66 + 2.5;
+      const glowAmt = 0.35 + Math.sin(time * 3 + i) * 0.2;
+      ctx.fillStyle = `rgba(255, 120, 52, ${glowAmt})`;
+      ctx.beginPath();
+      ctx.arc(px, py, 0.9, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (g === 'rain') {
+    ctx.strokeStyle = 'rgba(200, 240, 255, 0.32)';
+    ctx.lineWidth = 0.7;
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.5 + 0.3;
+      const r = 16.4;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r * 0.62 + 3;
+      ctx.beginPath();
+      ctx.moveTo(px - 1.6, py - 2.2);
+      ctx.lineTo(px + 0.3, py + 0.4);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(140, 205, 225, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2.4, 16, 8.2, 0, 0, TAU);
+    ctx.fill();
+  } else if (g === 'dust') {
+    ctx.fillStyle = 'rgba(180, 96, 64, 0.4)';
+    for (let i = 0; i < 7; i++) {
+      const a = i * 1.1 + 0.4;
+      const r = 15.6 + (i % 3) * 1.4;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r * 0.66 + 2.5, 0.9 + (i % 2) * 0.4, 0, TAU);
+      ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = 'rgba(226, 193, 137, 0.42)';
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.25 + 0.5;
+      const r = 15.8 + (i % 2) * 1.5;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r * 0.66 + 2.5, 0.8 + (i % 2) * 0.4, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+
+/* ============================================================
    PLANET THEMES
    Every battlefield is generated from a palette so the same
    procedural pipeline can paint sand, snow, lava or forest floor.
@@ -4579,9 +4901,10 @@ export function drawTowerShadow(ctx, tower, S) {
   ctx.restore();
 }
 
-export function drawTower(ctx, tower, time, S, selected = false, alpha = 1) {
+export function drawTower(ctx, tower, time, S, selected = false, alpha = 1, theme = 'desert') {
   const def = TOWERS[tower.type];
   if (!def) return;
+  const skin = towerSkin(theme);
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(tower.x, tower.y);
@@ -4590,42 +4913,66 @@ export function drawTower(ctx, tower, time, S, selected = false, alpha = 1) {
   const lvl = tower.level || 1;
   const accent = def.color;
 
-  // base pad
+  // ground shadow + terrain dressing
   ctx.fillStyle = 'rgba(42, 27, 13, 0.22)';
   ctx.beginPath();
   ctx.ellipse(2, 5, 19.5, 10.5, 0, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = '#39362f';
+  drawPadTerrain(ctx, skin, time, tower.phase || 0);
+
+  // outer construction ring
+  const outer = ctx.createLinearGradient(0, -18, 0, 18);
+  outer.addColorStop(0, skin.baseRim);
+  outer.addColorStop(0.55, skin.baseMid);
+  outer.addColorStop(1, skin.baseOuter);
+  ctx.fillStyle = outer;
   ctx.beginPath();
-  ctx.arc(0, 0, 17, 0, TAU);
+  ctx.arc(0, 0, 17.4, 0, TAU);
   ctx.fill();
-  ctx.strokeStyle = '#5f5a50';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(20, 16, 12, 0.4)';
+  ctx.lineWidth = 1.2;
   ctx.stroke();
-  // pad rim
-  const rim = ctx.createLinearGradient(0, -17, 0, 17);
-  rim.addColorStop(0, '#8d8679');
-  rim.addColorStop(0.5, '#6b655b');
-  rim.addColorStop(1, '#45413a');
-  ctx.strokeStyle = rim;
-  ctx.lineWidth = 2.4;
+
+  // deck plating
+  ctx.fillStyle = skin.baseIn;
   ctx.beginPath();
-  ctx.arc(0, 0, 15.4, 0, TAU);
-  ctx.stroke();
-  ctx.fillStyle = '#2c2a25';
-  ctx.beginPath();
-  ctx.arc(0, 0, 13.6, 0, TAU);
+  ctx.arc(0, 0, 15.2, 0, TAU);
   ctx.fill();
-  // faction ring
+  ctx.strokeStyle = skin.baseRim;
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // radial deck seams + bolts
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+  ctx.lineWidth = 0.6;
+  for (let i = 0; i < 6; i++) {
+    const a = i * (TAU / 6) + Math.PI / 6;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 8.6, Math.sin(a) * 8.6);
+    ctx.lineTo(Math.cos(a) * 15, Math.sin(a) * 15);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  for (let i = 0; i < 6; i++) {
+    const a = i * (TAU / 6) + Math.PI / 6;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * 16.2, Math.sin(a) * 16.2, 0.62, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // inner light ring in the team accent
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = 0.36 + Math.sin(time * 2.2 + (tower.phase || 0)) * 0.05;
+  ctx.globalAlpha = 0.32 + Math.sin(time * 2.2 + (tower.phase || 0)) * 0.06;
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 2.1;
+  ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.arc(0, 0, 14.3, 0, TAU);
+  ctx.arc(0, 0, 14.0, 0, TAU);
   ctx.stroke();
   ctx.restore();
+
   // level pips
   for (let i = 0; i < 4; i++) {
     const a = -Math.PI / 2 + (i - 1.5) * 0.38;
@@ -4633,20 +4980,26 @@ export function drawTower(ctx, tower, time, S, selected = false, alpha = 1) {
     ctx.beginPath();
     ctx.arc(Math.cos(a) * 16.5, Math.sin(a) * 16.5, 1.35, 0, TAU);
     ctx.fill();
+    if (i < lvl) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 16.5 - 0.35, Math.sin(a) * 16.5 - 0.35, 0.45, 0, TAU);
+      ctx.fill();
+    }
   }
 
   if (tower.type === 'scout') {
-    drawScout(ctx, ang, tower, lvl, accent, time);
+    drawScout(ctx, ang, tower, lvl, accent, time, skin);
   } else if (tower.type === 'ion') {
-    drawIon(ctx, ang, tower, lvl, accent, time);
+    drawIon(ctx, ang, tower, lvl, accent, time, skin);
   } else if (tower.type === 'rocket') {
-    drawRocketPod(ctx, ang, tower, lvl, accent);
+    drawRocketPod(ctx, ang, tower, lvl, accent, time, skin);
   } else if (tower.type === 'laser') {
-    drawLaser(ctx, ang, tower, lvl, accent, time);
+    drawLaser(ctx, ang, tower, lvl, accent, time, skin);
   } else if (tower.type === 'jedi') {
-    drawJedi(ctx, ang, tower, lvl, accent, time);
+    drawJedi(ctx, ang, tower, lvl, accent, time, skin);
   } else if (tower.type === 'bounty') {
-    drawBounty(ctx, ang, tower, lvl, accent, time);
+    drawBounty(ctx, ang, tower, lvl, accent, time, skin);
   }
 
   if (selected) {
@@ -4672,248 +5025,562 @@ export function drawTower(ctx, tower, time, S, selected = false, alpha = 1) {
   ctx.restore();
 }
 
-function drawScout(ctx, ang, tower, lvl, accent, time) {
+function drawScout(ctx, ang, tower, lvl, accent, time, skin) {
   const recoil = tower.recoil || 0;
-  // body
-  ctx.fillStyle = '#4a5058';
-  ctx.beginPath();
-  ctx.arc(0, -1, 9.3, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = '#7b838d';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  // twin barrels
-  ctx.save();
-  ctx.rotate(ang);
   const back = -recoil * 2.4;
-  for (const side of [-1.9, 1.9]) {
-    ctx.fillStyle = '#9aa4af';
-    roundRect(ctx, 5 + back, side - 1.15, 15, 2.3, 1.1);
+
+  // sandbag / supply ring around the nest
+  ctx.save();
+  ctx.fillStyle = skin.clothShade;
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI * 0.32 + i * 0.52;
+    const bx = Math.cos(a) * 10.2;
+    const by = Math.sin(a) * 10.2 * 0.8;
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 2.9, 1.55, a, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#3a3f46';
-    ctx.fillRect(17.5 + back, side - 1.25, 2.2, 2.5);
-  }
-  // housing
-  ctx.fillStyle = '#33383f';
-  roundRect(ctx, 2 + back, -4.2, 8, 8.4, 2.4);
-  ctx.fill();
-  ctx.fillStyle = accent;
-  ctx.beginPath();
-  ctx.arc(4.5 + back, 0, 2.4, 0, TAU);
-  ctx.fill();
-  if (lvl >= 3) {
-    ctx.fillStyle = '#c7d2de';
-    roundRect(ctx, 9 + back, -5.6, 12, 1.7, 0.85);
-    ctx.fill();
-    roundRect(ctx, 9 + back, 3.9, 12, 1.7, 0.85);
-    ctx.fill();
+    ctx.strokeStyle = 'rgba(30, 22, 14, 0.35)';
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
   }
   ctx.restore();
-  // helmet on top
-  ctx.fillStyle = '#e8e4d8';
+
+  // central turret mount
+  const mount = ctx.createRadialGradient(-1.5, -3, 1, 0, -1, 7.4);
+  mount.addColorStop(0, skin.metal);
+  mount.addColorStop(0.65, skin.metalDark);
+  mount.addColorStop(1, '#26231f');
+  ctx.fillStyle = mount;
   ctx.beginPath();
-  ctx.arc(-2.5, -6.5, 3.5, 0, TAU);
+  ctx.arc(0, -1, 7.4, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = '#25282c';
+  ctx.strokeStyle = skin.metal;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
+  // two clone troopers flanking the emplacement, clear of the mount
+  drawTrooperFig(ctx, -3.4, -10.2, skin, { scale: 1.05, level: lvl, gun: lvl >= 2, backpack: lvl >= 3 });
+  drawTrooperFig(ctx, -3.4, 10.2, skin, { scale: 1.05, level: lvl, backpack: lvl >= 2 });
+
+  // gunner braced behind the turret
+  drawTrooperFig(ctx, -6.6, -0.4, skin, { scale: 0.92, level: lvl });
+
+  // rotating twin blaster
+  ctx.save();
+  ctx.rotate(ang);
+  // receiver
+  ctx.fillStyle = skin.metalDark;
+  roundRect(ctx, 1.4 + back, -4.6, 9.4, 9.2, 2.4);
+  ctx.fill();
+  ctx.strokeStyle = skin.metal;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  // power cell
+  ctx.fillStyle = accent;
   ctx.beginPath();
-  ctx.arc(-1.4, -6.8, 2.4, -0.5, 1.4);
+  ctx.arc(4.6 + back, 0, 2.5, 0, TAU);
   ctx.fill();
-  // antenna
-  ctx.strokeStyle = '#aeb6bf';
+  ctx.fillStyle = 'rgba(255, 250, 230, 0.85)';
+  ctx.beginPath();
+  ctx.arc(4.0 + back, -0.7, 0.9, 0, TAU);
+  ctx.fill();
+  // ammo drum
+  ctx.fillStyle = skin.metal;
+  ctx.beginPath();
+  ctx.ellipse(2.0 + back, 3.6, 2.3, 1.6, 0.3, 0, TAU);
+  ctx.fill();
+
+  // twin barrels
+  for (const side of [-2.0, 2.0]) {
+    ctx.fillStyle = skin.metal;
+    roundRect(ctx, 8.2 + back, side - 1.05, 15.5, 2.1, 1.0);
+    ctx.fill();
+    ctx.fillStyle = skin.metalDark;
+    roundRect(ctx, 12.5 + back, side - 1.3, 4.2, 2.6, 0.8);
+    ctx.fill();
+    // muzzle
+    ctx.fillStyle = '#2c2f33';
+    ctx.fillRect(22.8 + back, side - 1.2, 1.9, 2.4);
+    ctx.fillStyle = 'rgba(255, 200, 120, 0.55)';
+    ctx.fillRect(24.2 + back, side - 0.55, 0.6, 1.1);
+  }
+  // top rail sight
+  ctx.fillStyle = skin.metalDark;
+  roundRect(ctx, 6.0 + back, -0.75, 7.5, 1.5, 0.6);
+  ctx.fill();
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(13.0 + back, 0, 1.0, 0, TAU);
+  ctx.fill();
+
+  if (lvl >= 3) {
+    // side plates
+    ctx.fillStyle = skin.armorShade;
+    roundRect(ctx, 6.5 + back, -5.6, 7, 1.5, 0.7);
+    ctx.fill();
+    roundRect(ctx, 6.5 + back, 4.1, 7, 1.5, 0.7);
+    ctx.fill();
+  }
+  if (lvl >= 4) {
+    ctx.strokeStyle = 'rgba(255, 208, 120, 0.75)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(3.4 + back, -4.6);
+    ctx.lineTo(9.6 + back, -4.6);
+    ctx.moveTo(3.4 + back, 4.6);
+    ctx.lineTo(9.6 + back, 4.6);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // antenna + beacon
+  ctx.strokeStyle = skin.metal;
   ctx.lineWidth = 0.8;
   ctx.beginPath();
-  ctx.moveTo(-4, -9.6);
-  ctx.lineTo(-6, -13.2);
+  ctx.moveTo(-6.8, -6.6);
+  ctx.lineTo(-9.0, -13.0);
   ctx.stroke();
   ctx.fillStyle = accent;
   ctx.beginPath();
-  ctx.arc(-6, -13.2, 1.1, 0, TAU);
+  ctx.arc(-9.0, -13.0, 1.1 + Math.sin(time * 4 + (tower.phase || 0)) * 0.15, 0, TAU);
   ctx.fill();
 }
 
-function drawIon(ctx, ang, tower, lvl, accent, time) {
-  // struts
-  ctx.strokeStyle = '#5c6d76';
-  ctx.lineWidth = 1.6;
+function drawIon(ctx, ang, tower, lvl, accent, time, skin) {
+  // tripod support legs
+  ctx.strokeStyle = skin.metalDark;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
   for (let i = 0; i < 3; i++) {
-    const a = i * (TAU / 3) + 0.5;
+    const a = i * (TAU / 3) + 0.45;
     ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
-    ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11);
+    ctx.moveTo(Math.cos(a) * 5.2, Math.sin(a) * 5.2);
+    ctx.lineTo(Math.cos(a) * 11.4, Math.sin(a) * 11.4);
+    ctx.stroke();
+    ctx.fillStyle = skin.metal;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * 11.6, Math.sin(a) * 11.6, 1.5, 0, TAU);
+    ctx.fill();
+  }
+
+  // power cells on the deck
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = skin.metalDark;
+    roundRect(ctx, -10.4, side * 6.2 - 2.2, 4.2, 4.4, 1.1);
+    ctx.fill();
+    ctx.strokeStyle = skin.metal;
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+    ctx.fillStyle = `rgba(130, 235, 255, ${0.55 + Math.sin(time * 3 + side) * 0.15})`;
+    ctx.beginPath();
+    ctx.arc(-8.3, side * 6.2, 0.9, 0, TAU);
+    ctx.fill();
+  }
+
+  // rotating emitter assembly
+  ctx.save();
+  ctx.rotate(ang);
+
+  // rear capacitor drum
+  ctx.fillStyle = skin.metal;
+  roundRect(ctx, -13.5, -4.2, 7.5, 8.4, 2.2);
+  ctx.fill();
+  ctx.strokeStyle = skin.metalDark;
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    ctx.strokeStyle = `rgba(120, 225, 250, ${0.5 - i * 0.1})`;
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(-12.4 + i * 2.0, -3.6);
+    ctx.lineTo(-12.4 + i * 2.0, 3.6);
     ctx.stroke();
   }
-  // glowing core
-  const pulse = 0.75 + Math.sin(time * 3 + (tower.phase || 0)) * 0.18;
+
+  // main barrel
+  const barrel = ctx.createLinearGradient(0, -3, 0, 3);
+  barrel.addColorStop(0, skin.metal);
+  barrel.addColorStop(0.5, skin.metalDark);
+  barrel.addColorStop(1, '#20282c');
+  ctx.fillStyle = barrel;
+  roundRect(ctx, -6.2, -3.1, 18.5, 6.2, 2.1);
+  ctx.fill();
+  ctx.strokeStyle = skin.metalDark;
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+
+  // focusing prongs around the muzzle
+  ctx.strokeStyle = skin.metal;
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = 'round';
+  for (const sy of [-3.9, 3.9]) {
+    ctx.beginPath();
+    ctx.moveTo(8.0, sy);
+    ctx.lineTo(15.5, sy * 0.72);
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(15.7, sy * 0.72, 0.9, 0, TAU);
+    ctx.fill();
+  }
+
+  // glowing ion orb at the muzzle
+  const pulse = 0.8 + Math.sin(time * 3 + (tower.phase || 0)) * 0.2;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const g = ctx.createRadialGradient(0, -1, 0.5, 0, -1, 12 * pulse);
-  g.addColorStop(0, 'rgba(210, 250, 255, 0.95)');
-  g.addColorStop(0.3, 'rgba(103, 220, 245, 0.55)');
+  const g = ctx.createRadialGradient(16.2, 0, 0.4, 16.2, 0, 9 * pulse);
+  g.addColorStop(0, 'rgba(225, 253, 255, 0.95)');
+  g.addColorStop(0.3, 'rgba(103, 220, 245, 0.6)');
   g.addColorStop(1, 'rgba(40, 140, 180, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(0, -1, 12 * pulse, 0, TAU);
+  ctx.arc(16.2, 0, 9 * pulse, 0, TAU);
   ctx.fill();
   ctx.restore();
-  ctx.fillStyle = '#24424f';
+  ctx.fillStyle = '#d8fbff';
   ctx.beginPath();
-  ctx.arc(0, -1, 6.2, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.arc(0, -1, 6.2, 0, TAU);
-  ctx.stroke();
-  ctx.fillStyle = '#c8f8ff';
-  ctx.beginPath();
-  ctx.arc(0, -1, 2.7, 0, TAU);
+  ctx.arc(16.2, 0, 2.2, 0, TAU);
   ctx.fill();
 
-  // dish arms
+  // coil rings along the barrel
+  for (let i = 0; i < (lvl >= 2 ? 3 : 2); i++) {
+    ctx.strokeStyle = `rgba(130, 235, 255, ${0.4 + i * 0.06})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(-3.0 + i * 3.6, 0, 1.1, 3.05, 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // central ion core housing
+  ctx.fillStyle = skin.metalDark;
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 6.8, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = skin.metal;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  const core = 0.8 + Math.sin(time * 3.4 + (tower.phase || 0)) * 0.16;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const cg = ctx.createRadialGradient(0, -1.5, 0.4, 0, -1.5, 6.8 * core);
+  cg.addColorStop(0, 'rgba(235, 255, 255, 0.98)');
+  cg.addColorStop(0.35, 'rgba(103, 220, 245, 0.6)');
+  cg.addColorStop(1, 'rgba(40, 140, 180, 0)');
+  ctx.fillStyle = cg;
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 6.8 * core, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#dffcff';
+  ctx.beginPath();
+  ctx.arc(0, -1.5, 2.1, 0, TAU);
+  ctx.fill();
+
+  // dish arms / sensor mast
   ctx.save();
   ctx.rotate(ang);
-  ctx.strokeStyle = '#84b7c4';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = skin.metal;
+  ctx.lineWidth = 1.0;
   ctx.beginPath();
-  ctx.moveTo(-9, 0);
-  ctx.lineTo(9, 0);
+  ctx.moveTo(-2.5, -6.4);
+  ctx.lineTo(4.5, -8.0);
   ctx.stroke();
-  ctx.fillStyle = '#4b6d78';
-  roundRect(ctx, 7, -3.5, 5, 7, 1.5);
+  ctx.fillStyle = skin.metalDark;
+  ctx.beginPath();
+  ctx.arc(5.0, -8.2, 1.8, 0, TAU);
   ctx.fill();
   ctx.fillStyle = accent;
   ctx.beginPath();
-  ctx.arc(10, 0, 1.8, 0, TAU);
+  ctx.arc(5.0, -8.2, 0.8, 0, TAU);
   ctx.fill();
-  if (lvl >= 2) {
-    ctx.strokeStyle = 'rgba(130, 235, 255, 0.55)';
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.arc(0, 0, 12, -0.7, 0.7);
-    ctx.stroke();
-  }
   ctx.restore();
 
-  if (lvl >= 3) {
-    // satellite ring
-    ctx.strokeStyle = 'rgba(130, 235, 255, 0.45)';
+  if (lvl >= 2) {
+    ctx.strokeStyle = `rgba(130, 235, 255, ${0.28 + Math.sin(time * 2.2) * 0.08})`;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.ellipse(0, -1, 13, 4.8, time * 0.8, 0, TAU);
+    ctx.arc(0, 0, 12.5, -0.8, 0.8);
     ctx.stroke();
+  }
+  if (lvl >= 3) {
+    // orbiting ion ring
+    ctx.strokeStyle = 'rgba(150, 240, 255, 0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, -1.5, 13.5, 5.1, time * 0.9, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(220, 252, 255, 0.9)';
+    const oa = time * 0.9;
+    ctx.beginPath();
+    ctx.arc(Math.cos(oa) * 13.5, -1.5 + Math.sin(oa) * 5.1, 1.0, 0, TAU);
+    ctx.fill();
   }
 }
 
-function drawRocketPod(ctx, ang, tower, lvl, accent) {
+function drawRocketPod(ctx, ang, tower, lvl, accent, time, skin) {
+  // turntable base + ammunition crates
+  ctx.fillStyle = skin.metalDark;
+  ctx.beginPath();
+  ctx.arc(0, 0, 9.0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = skin.metal;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = skin.clothShade;
+    roundRect(ctx, -11.5, side * 7.4 - 2.3, 5.0, 4.6, 1.0);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20, 14, 9, 0.35)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+    // warhead tip poking out
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(-9.0, side * 7.4, 0.95, 0, TAU);
+    ctx.fill();
+  }
+
   ctx.save();
   ctx.rotate(ang);
-  const recoil = (tower.recoil || 0) * 2.5;
-  // main pod
-  ctx.fillStyle = '#4a443b';
-  roundRect(ctx, -8 - recoil, -8.4, 19, 16.8, 3.4);
+  const recoil = (tower.recoil || 0) * 2.6;
+
+  // main pod body
+  const body = ctx.createLinearGradient(0, -9, 0, 9);
+  body.addColorStop(0, skin.metal);
+  body.addColorStop(0.45, skin.metalDark);
+  body.addColorStop(1, '#2a241f');
+  ctx.fillStyle = body;
+  roundRect(ctx, -8.5 - recoil, -8.8, 20.5, 17.6, 3.6);
   ctx.fill();
-  ctx.strokeStyle = '#7b7161';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = skin.metalDark;
+  ctx.lineWidth = 1.1;
   ctx.stroke();
 
-  // tubes
+  // hazard stripe across the pod
+  ctx.save();
+  ctx.beginPath();
+  roundRect(ctx, -8.5 - recoil, -8.8, 20.5, 17.6, 3.6);
+  ctx.clip();
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(-8.5 - recoil, -1.1, 20.5, 2.2);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  // rocket tubes, arranged in a honeycomb
   const cols = lvl >= 2 ? 3 : 2;
   const rows = lvl >= 3 ? 3 : 2;
   for (let cx = 0; cx < cols; cx++) {
     for (let cy = 0; cy < rows; cy++) {
-      const tx = 8 - cols * 2.1 + cx * 4.2;
-      const ty = -rows * 2 + cy * 4 + (rows === 3 ? -0.4 : 0.4);
-      ctx.fillStyle = '#241f19';
+      const tx = 8.4 - cols * 2.15 + cx * 4.2;
+      const ty = -rows * 2.05 + cy * 4.1 + (rows === 3 ? -0.3 : 0.35);
+      // tube rim
+      ctx.fillStyle = skin.metal;
       ctx.beginPath();
-      ctx.arc(tx - recoil, ty, 1.65, 0, TAU);
+      ctx.arc(tx - recoil, ty, 1.95, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255, 131, 71, 0.7)';
+      // bore
+      ctx.fillStyle = '#17120e';
       ctx.beginPath();
-      ctx.arc(tx - recoil, ty, 0.8, 0, TAU);
+      ctx.arc(tx - recoil, ty, 1.45, 0, TAU);
+      ctx.fill();
+      // loaded warhead
+      ctx.fillStyle = '#b9573a';
+      ctx.beginPath();
+      ctx.arc(tx - recoil, ty, 1.05, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 175, 120, 0.85)';
+      ctx.beginPath();
+      ctx.arc(tx - recoil - 0.25, ty - 0.25, 0.42, 0, TAU);
       ctx.fill();
     }
   }
-  // targeting sensor
+
+  // targeting sensor eye
+  ctx.fillStyle = skin.metalDark;
+  ctx.beginPath();
+  ctx.arc(-1.2 - recoil, 0, 2.3, 0, TAU);
+  ctx.fill();
   ctx.fillStyle = accent;
   ctx.beginPath();
-  ctx.arc(-1 - recoil, 0, 2, 0, TAU);
+  ctx.arc(-1.2 - recoil, 0, 1.5, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = 'rgba(255, 220, 170, 0.8)';
+  ctx.fillStyle = 'rgba(255, 235, 200, 0.9)';
   ctx.beginPath();
-  ctx.arc(-1 - recoil, 0, 0.7, 0, TAU);
+  ctx.arc(-1.5 - recoil, -0.4, 0.55, 0, TAU);
   ctx.fill();
-  // fins
-  ctx.fillStyle = '#6f6555';
+
+  // rear stabiliser fins
+  ctx.fillStyle = skin.metal;
   ctx.beginPath();
-  ctx.moveTo(-8, -8.4);
-  ctx.lineTo(-13, -10.2);
-  ctx.lineTo(-9.5, -5.2);
+  ctx.moveTo(-8.5 - recoil, -8.8);
+  ctx.lineTo(-14.5 - recoil, -10.8);
+  ctx.lineTo(-9.8 - recoil, -4.8);
   ctx.closePath();
   ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(-8, 8.4);
-  ctx.lineTo(-13, 10.2);
-  ctx.lineTo(-9.5, 5.2);
+  ctx.moveTo(-8.5 - recoil, 8.8);
+  ctx.lineTo(-14.5 - recoil, 10.8);
+  ctx.lineTo(-9.8 - recoil, 4.8);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = skin.metalDark;
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+
+  // muzzle heat glow
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const recoilGlow = 0.25 + Math.min(0.7, (tower.recoil || 0) * 2.2);
+  ctx.fillStyle = `rgba(255, 140, 70, ${recoilGlow})`;
+  ctx.beginPath();
+  ctx.arc(15.5 - recoil, 0, 3.2, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+
+  if (lvl >= 4) {
+    ctx.strokeStyle = 'rgba(255, 170, 100, 0.6)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    ctx.moveTo(-5.5 - recoil, -10.2);
+    ctx.lineTo(9.5 - recoil, -10.2);
+    ctx.moveTo(-5.5 - recoil, 10.2);
+    ctx.lineTo(9.5 - recoil, 10.2);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-function drawLaser(ctx, ang, tower, lvl, accent, time) {
-  // tripod
-  ctx.strokeStyle = '#686458';
-  ctx.lineWidth = 2;
+function drawLaser(ctx, ang, tower, lvl, accent, time, skin) {
+  // tripod legs
+  ctx.strokeStyle = skin.metalDark;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
   for (let i = 0; i < 3; i++) {
     const a = i * (TAU / 3) + 0.3;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9);
+    ctx.lineTo(Math.cos(a) * 9.4, Math.sin(a) * 9.4);
     ctx.stroke();
+    ctx.fillStyle = skin.metal;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * 9.7, Math.sin(a) * 9.7, 1.2, 0, TAU);
+    ctx.fill();
   }
+
+  // cooling vanes at the rear
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = i % 2 ? skin.metal : skin.metalDark;
+    roundRect(ctx, -12.4 + i * 1.5, -4.2, 0.9, 8.4, 0.35);
+    ctx.fill();
+  }
+
   ctx.save();
   ctx.rotate(ang);
+
   // emitter housing
-  ctx.fillStyle = '#3b3633';
-  roundRect(ctx, -5, -5, 7, 10, 2.2);
+  const housing = ctx.createLinearGradient(0, -5, 0, 5);
+  housing.addColorStop(0, skin.metal);
+  housing.addColorStop(0.5, skin.metalDark);
+  housing.addColorStop(1, '#211d1a');
+  ctx.fillStyle = housing;
+  roundRect(ctx, -6.2, -5.2, 8.4, 10.4, 2.4);
   ctx.fill();
-  // crystal
+  ctx.strokeStyle = skin.metalDark;
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+
+  // focusing prongs
+  ctx.strokeStyle = skin.metal;
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(1.6, -4.6); ctx.lineTo(5.4, -6.8);
+  ctx.moveTo(1.6, 4.6); ctx.lineTo(5.4, 6.8);
+  ctx.stroke();
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(5.6, -6.9, 0.8, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(5.6, 6.9, 0.8, 0, TAU);
+  ctx.fill();
+
+  // focusing crystal
   const pulse = 0.85 + Math.sin(time * 5 + (tower.phase || 0)) * 0.15;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const g = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 10 * pulse);
-  g.addColorStop(0, 'rgba(255, 240, 220, 0.9)');
-  g.addColorStop(0.35, 'rgba(255, 110, 92, 0.5)');
+  const g = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 11 * pulse);
+  g.addColorStop(0, 'rgba(255, 240, 220, 0.92)');
+  g.addColorStop(0.35, 'rgba(255, 110, 92, 0.52)');
   g.addColorStop(1, 'rgba(255, 80, 60, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(0, 0, 10 * pulse, 0, TAU);
+  ctx.arc(0, 0, 11 * pulse, 0, TAU);
   ctx.fill();
   ctx.restore();
   ctx.fillStyle = '#ff8c78';
   ctx.beginPath();
-  ctx.moveTo(2, 0);
-  ctx.lineTo(-1.8, -4.2);
-  ctx.lineTo(-4.2, 0);
-  ctx.lineTo(-1.8, 4.2);
+  ctx.moveTo(3.2, 0);
+  ctx.lineTo(-1.4, -4.6);
+  ctx.lineTo(-4.6, 0);
+  ctx.lineTo(-1.4, 4.6);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 230, 210, 0.75)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
   ctx.fillStyle = '#ffe7d8';
   ctx.beginPath();
-  ctx.arc(0.3, -0.5, 1.2, 0, TAU);
+  ctx.arc(0.4, -0.6, 1.25, 0, TAU);
   ctx.fill();
-  // barrel
-  ctx.fillStyle = '#8e877d';
-  roundRect(ctx, 5, -1.9, 14, 3.8, 1.5);
+
+  // long barrel
+  const barrel = ctx.createLinearGradient(0, -2.2, 0, 2.2);
+  barrel.addColorStop(0, skin.metal);
+  barrel.addColorStop(0.55, skin.metalDark);
+  barrel.addColorStop(1, '#2a2521');
+  ctx.fillStyle = barrel;
+  roundRect(ctx, 4.6, -2.0, 15.2, 4.0, 1.6);
   ctx.fill();
-  ctx.fillStyle = '#c8c0b3';
-  roundRect(ctx, 17.5, -2.3, 2.4, 4.6, 1);
+  // barrel rings
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = 0.7;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(8.0 + i * 3.4, -2.0);
+    ctx.lineTo(8.0 + i * 3.4, 2.0);
+    ctx.stroke();
+  }
+  // muzzle lens
+  ctx.fillStyle = skin.metal;
+  roundRect(ctx, 19.2, -2.6, 2.6, 5.2, 1.0);
   ctx.fill();
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = `rgba(255, 140, 110, ${0.5 + Math.sin(time * 6) * 0.2})`;
+  ctx.beginPath();
+  ctx.arc(21.6, 0, 1.5, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+
   if (lvl >= 2) {
-    ctx.fillStyle = '#5f5950';
-    roundRect(ctx, 7, -4.9, 9, 1.6, 0.8);
+    ctx.fillStyle = skin.metalDark;
+    roundRect(ctx, 6.2, -5.2, 9.0, 1.7, 0.8);
     ctx.fill();
-    roundRect(ctx, 7, 3.3, 9, 1.6, 0.8);
+    roundRect(ctx, 6.2, 3.5, 9.0, 1.7, 0.8);
     ctx.fill();
+  }
+  if (lvl >= 3) {
+    // secondary emitter prongs
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(10.5, -5.0); ctx.lineTo(14.5, -5.0);
+    ctx.moveTo(10.5, 5.0); ctx.lineTo(14.5, 5.0);
+    ctx.stroke();
   }
   ctx.restore();
 
@@ -4921,28 +5588,161 @@ function drawLaser(ctx, ang, tower, lvl, accent, time) {
   ctx.strokeStyle = `rgba(255, 122, 100, ${0.2 + Math.sin(time * 2.4) * 0.08})`;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.arc(0, 0, 12.5, 0, TAU);
+  ctx.arc(0, 0, 12.8, 0, TAU);
   ctx.stroke();
 }
 
-function drawJedi(ctx, ang, tower, lvl, accent, time) {
-  // robed figure
-  ctx.fillStyle = '#2b3d4d';
+function drawJedi(ctx, ang, tower, lvl, accent, time, skin) {
+  const pulse = 0.9 + Math.sin(time * 3 + (tower.phase || 0)) * 0.1;
+  // soft aura
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 13 * pulse);
+  halo.addColorStop(0, 'rgba(120, 210, 255, 0.20)');
+  halo.addColorStop(1, 'rgba(60, 140, 220, 0)');
+  ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(0, 0, 7.8, 0, TAU);
+  ctx.arc(0, 0, 13 * pulse, 0, TAU);
   ctx.fill();
-  ctx.strokeStyle = '#4c7b9e';
-  ctx.lineWidth = 1;
+  ctx.restore();
+
+  // outer cloak with a pointed hem, so the figure reads as a robed Jedi
+  ctx.fillStyle = skin.clothShade;
+  ctx.beginPath();
+  ctx.moveTo(-4.8, -2.0);
+  ctx.quadraticCurveTo(-8.6, 0.2, -8.0, 4.6);
+  ctx.lineTo(-5.2, 7.8);
+  ctx.lineTo(-2.4, 5.6);
+  ctx.lineTo(0, 8.0);
+  ctx.lineTo(2.4, 5.6);
+  ctx.lineTo(5.2, 7.8);
+  ctx.lineTo(8.0, 4.6);
+  ctx.quadraticCurveTo(8.6, 0.2, 4.8, -2.0);
+  ctx.quadraticCurveTo(0, -5.0, -4.8, -2.0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(20, 16, 12, 0.35)';
+  ctx.lineWidth = 0.6;
   ctx.stroke();
-  ctx.fillStyle = '#1c2c3a';
+
+  // lighter robe front panel
+  const robe = ctx.createLinearGradient(0, -3, 0, 7);
+  robe.addColorStop(0, skin.cloth);
+  robe.addColorStop(0.55, skin.clothShade);
+  robe.addColorStop(1, skin.leather);
+  ctx.fillStyle = robe;
   ctx.beginPath();
-  ctx.ellipse(-0.8, -0.8, 5.4, 4.6, 0, 0, TAU);
+  ctx.moveTo(-3.8, -1.6);
+  ctx.quadraticCurveTo(-5.4, 1.2, -4.6, 5.0);
+  ctx.lineTo(0, 7.0);
+  ctx.lineTo(4.6, 5.0);
+  ctx.quadraticCurveTo(5.4, 1.2, 3.8, -1.6);
+  ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+
+  // robe folds
+  ctx.strokeStyle = 'rgba(25, 19, 13, 0.32)';
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(-1.6, 0.2);
+  ctx.quadraticCurveTo(-2.2, 3.0, -1.4, 6.2);
+  ctx.moveTo(1.6, 0.2);
+  ctx.quadraticCurveTo(2.2, 3.0, 1.4, 6.2);
+  ctx.stroke();
+
+  // shoulders
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = skin.cloth;
+    ctx.beginPath();
+    ctx.ellipse(side * 4.1, -1.0, 2.5, 1.7, side * 0.25, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(25, 19, 13, 0.32)';
+    ctx.lineWidth = 0.45;
+    ctx.stroke();
+  }
+
+  // arms folded out toward the saber grips
+  for (const side of [-1, 1]) {
+    ctx.strokeStyle = skin.clothShade;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(side * 3.6, -0.6);
+    ctx.quadraticCurveTo(side * 5.6, 0.5, side * 5.7, 2.3);
+    ctx.stroke();
+    ctx.fillStyle = skin.cloth;
+    ctx.beginPath();
+    ctx.arc(side * 5.7, 2.4, 1.25, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = skin.armorLine;
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
+  }
+
+  // belt / sash
+  ctx.fillStyle = skin.leather;
+  roundRect(ctx, -4.6, 1.3, 9.2, 1.9, 0.7);
+  ctx.fill();
+  ctx.strokeStyle = skin.trim;
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(-4.2, 2.2);
+  ctx.lineTo(4.2, 2.2);
+  ctx.stroke();
+  // belt buckle
+  ctx.fillStyle = skin.trim;
+  ctx.beginPath();
+  ctx.arc(0, 2.25, 0.85, 0, TAU);
+  ctx.fill();
+
   // hood
-  ctx.fillStyle = '#314b60';
+  const hood = ctx.createRadialGradient(-0.4, -2.8, 0.5, -0.4, -2.4, 4.8);
+  hood.addColorStop(0, skin.cloth);
+  hood.addColorStop(0.65, skin.clothShade);
+  hood.addColorStop(1, skin.leather);
+  ctx.fillStyle = hood;
   ctx.beginPath();
-  ctx.arc(0, -2.4, 3.9, Math.PI * 0.86, Math.PI * 2.14);
+  ctx.arc(0, -2.2, 4.2, Math.PI * 0.84, Math.PI * 2.16);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(20, 16, 12, 0.35)';
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+
+  // hood lining
+  ctx.strokeStyle = skin.cloth;
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.arc(0, -2.2, 3.4, Math.PI * 0.92, Math.PI * 2.08);
+  ctx.stroke();
+
+  // face inside the hood
+  ctx.fillStyle = '#c79b74';
+  ctx.beginPath();
+  ctx.ellipse(0.2, -1.35, 2.15, 2.45, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(70, 42, 24, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0.2, -2.0, 2.3, 1.1, 0, Math.PI, TAU);
+  ctx.fill();
+  // eyes catch the saber light
+  ctx.fillStyle = '#2a1d14';
+  ctx.beginPath();
+  ctx.arc(-0.55, -1.25, 0.36, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0.95, -1.25, 0.36, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(180, 235, 255, 0.75)';
+  ctx.beginPath();
+  ctx.arc(-0.45, -1.35, 0.16, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(1.05, -1.35, 0.16, 0, TAU);
+  ctx.fill();
+
   // sabers
   const spin = time * (lvl >= 3 ? 4.2 : 3.2) + (tower.phase || 0);
   const blades = lvl >= 4 ? 2 : 1;
@@ -4950,93 +5750,212 @@ function drawJedi(ctx, ang, tower, lvl, accent, time) {
     const a = spin + b * Math.PI;
     ctx.save();
     ctx.rotate(a);
+    const blade = accent || '#7fd2ff';
+    // outer glow
     ctx.strokeStyle = 'rgba(110, 205, 255, 0.18)';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(6, 0);
+    ctx.moveTo(6.5, 0);
+    ctx.lineTo(25, 0);
+    ctx.stroke();
+    // coloured blade
+    ctx.strokeStyle = blade;
+    ctx.globalAlpha = 0.92;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(6.5, 0);
     ctx.lineTo(24, 0);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(125, 212, 255, 0.9)';
-    ctx.lineWidth = 2.4;
+    ctx.globalAlpha = 1;
+    // white-hot core
+    ctx.strokeStyle = '#f2fbff';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(6, 0);
-    ctx.lineTo(23, 0);
-    ctx.stroke();
-    ctx.strokeStyle = '#f0fbff';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(7, 0);
-    ctx.lineTo(23, 0);
+    ctx.moveTo(7.5, 0);
+    ctx.lineTo(24, 0);
     ctx.stroke();
     // hilt
-    ctx.strokeStyle = '#aab6bf';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#b9c3ca';
+    ctx.lineWidth = 2.1;
     ctx.beginPath();
-    ctx.moveTo(2.5, 0);
-    ctx.lineTo(6, 0);
+    ctx.moveTo(2.2, 0);
+    ctx.lineTo(6.5, 0);
+    ctx.stroke();
+    ctx.strokeStyle = skin.metalDark;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(3.4, 0);
+    ctx.lineTo(4.8, 0);
     ctx.stroke();
     ctx.restore();
   }
   if (lvl >= 2) {
-    ctx.strokeStyle = 'rgba(110, 200, 255, 0.22)';
+    ctx.strokeStyle = 'rgba(110, 200, 255, 0.24)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(0, 0, 13.5, time * 0.7, time * 0.7 + 2.2);
+    ctx.arc(0, 0, 13.8, time * 0.7, time * 0.7 + 2.2);
     ctx.stroke();
+  }
+  if (lvl >= 3) {
+    ctx.fillStyle = skin.trim;
+    ctx.beginPath();
+    ctx.arc(0, -5.9, 0.9, 0, TAU);
+    ctx.fill();
   }
 }
 
-function drawBounty(ctx, ang, tower, lvl, accent, time) {
+function drawBounty(ctx, ang, tower, lvl, accent, time, skin) {
+  const recoil = (tower.recoil || 0) * 1.6;
+  const glint = 0.5 + Math.sin(time * 2.2 + (tower.phase || 0)) * 0.35;
+
+  // long cape pooled behind the hunter
+  ctx.fillStyle = skin.clothShade;
+  ctx.beginPath();
+  ctx.moveTo(-1.5, -5.4);
+  ctx.quadraticCurveTo(-10.5, -7.6, -13.6, -1.4);
+  ctx.quadraticCurveTo(-11.2, 1.2, -13.0, 5.6);
+  ctx.quadraticCurveTo(-8.2, 6.8, -1.5, 5.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(20, 15, 10, 0.4)';
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+  // cape creases
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(-4.2, -4.4);
+  ctx.quadraticCurveTo(-9.0, -3.0, -11.0, 0.2);
+  ctx.moveTo(-4.6, 4.2);
+  ctx.quadraticCurveTo(-9.2, 3.0, -11.2, 0.4);
+  ctx.stroke();
+
+  // jetpack
+  ctx.fillStyle = skin.metalDark;
+  roundRect(ctx, -7.4, -3.4, 4.6, 6.8, 1.6);
+  ctx.fill();
+  ctx.strokeStyle = skin.metal;
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+  for (const sy of [-2.0, 2.0]) {
+    ctx.fillStyle = skin.metal;
+    ctx.beginPath();
+    ctx.arc(-6.4, sy, 1.3, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 180, 110, 0.55)';
+    ctx.beginPath();
+    ctx.arc(-6.4, sy, 0.6, 0, TAU);
+    ctx.fill();
+  }
+
+  // armoured body
+  const body = ctx.createLinearGradient(-6, -5, 3, 5);
+  body.addColorStop(0, skin.metal);
+  body.addColorStop(0.55, skin.metalDark);
+  body.addColorStop(1, '#2a2622');
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.ellipse(-1.6, 0, 5.4, 4.6, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(20, 15, 10, 0.5)';
+  ctx.lineWidth = 0.6;
+  ctx.stroke();
+
+  // chest plates + belt
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  ctx.moveTo(-3.6, -3.4);
+  ctx.lineTo(0.8, -2.0);
+  ctx.moveTo(-3.6, 3.4);
+  ctx.lineTo(0.8, 2.0);
+  ctx.stroke();
+  ctx.fillStyle = skin.leather;
+  roundRect(ctx, -5.4, -3.6, 1.7, 7.2, 0.7);
+  ctx.fill();
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.arc(-4.5, 0, 0.8, 0, TAU);
+  ctx.fill();
+
+  // shoulder pauldrons
+  for (const sy of [-4.4, 4.4]) {
+    ctx.fillStyle = skin.metal;
+    ctx.beginPath();
+    ctx.ellipse(-1.8, sy, 2.5, 1.6, sy * 0.06, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20, 15, 10, 0.5)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  }
+
+  // rotating long rifle held across the body
   ctx.save();
   ctx.rotate(ang);
-  const recoil = (tower.recoil || 0) * 3;
-  // cloak
-  ctx.fillStyle = '#3f3a31';
-  ctx.beginPath();
-  ctx.ellipse(-3 - recoil, 0, 8.5, 7.6, 0, 0, TAU);
+  ctx.translate(0, 2.3);
+  const back = -recoil;
+  // stock
+  ctx.fillStyle = skin.leather;
+  roundRect(ctx, -11.5 + back, -1.4, 6.4, 2.9, 1.0);
   ctx.fill();
-  ctx.strokeStyle = '#6f6552';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  // rifle
+  // receiver
   ctx.fillStyle = '#2c2924';
-  roundRect(ctx, 2 - recoil, -1.6, 23, 3.2, 1.2);
+  roundRect(ctx, -6.0 + back, -1.5, 14.0, 3.0, 1.1);
   ctx.fill();
-  ctx.fillStyle = '#8e806b';
-  roundRect(ctx, 18 - recoil, -2.2, 7.5, 4.4, 1.2);
+  // long barrel
+  ctx.fillStyle = skin.metal;
+  roundRect(ctx, 7.2 + back, -1.0, 16.2, 2.0, 0.9);
   ctx.fill();
-  ctx.fillStyle = '#5b5244';
-  roundRect(ctx, 4 - recoil, -4.2, 7, 2, 0.8);
+  // muzzle brake
+  ctx.fillStyle = skin.metalDark;
+  roundRect(ctx, 22.6 + back, -1.5, 2.8, 3.0, 0.8);
   ctx.fill();
-  // scope glint
-  const glint = 0.55 + Math.sin(time * 2.2 + (tower.phase || 0)) * 0.4;
+  // scope
+  ctx.fillStyle = skin.metalDark;
+  roundRect(ctx, -1.0 + back, -3.9, 7.4, 2.0, 0.8);
+  ctx.fill();
   ctx.fillStyle = `rgba(255, 214, 130, ${glint})`;
   ctx.beginPath();
-  ctx.arc(9 - recoil, -3.2, 1.3, 0, TAU);
+  ctx.arc(5.6 + back, -2.9, 1.05, 0, TAU);
   ctx.fill();
-  // helmet
-  ctx.fillStyle = '#6b5b49';
-  ctx.beginPath();
-  ctx.arc(1.5 - recoil, -0.5, 4.2, 0, TAU);
+  // side greebles
+  ctx.fillStyle = skin.metalDark;
+  roundRect(ctx, 2.0 + back, 1.4, 3.4, 1.4, 0.5);
   ctx.fill();
-  ctx.fillStyle = '#221e19';
-  ctx.beginPath();
-  ctx.arc(2.8 - recoil, -1.1, 2.3, -0.6, 1.2);
-  ctx.fill();
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(-0.3 - recoil, 0.3);
-  ctx.lineTo(3.5 - recoil, -0.2);
-  ctx.stroke();
   ctx.restore();
 
-  if (lvl >= 4) {
-    ctx.strokeStyle = `rgba(255, 195, 110, ${0.16 + Math.sin(time * 2) * 0.05})`;
+  // gloved hands on the grip and fore-end
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  for (const hx of [-1.5, 7.5]) {
+    ctx.fillStyle = skin.leather;
+    ctx.beginPath();
+    ctx.arc(ca * hx - sa * 2.3, sa * hx + ca * 2.3, 1.15, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(20, 15, 10, 0.5)';
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
+  }
+
+  // helmet sits above the rifle so the T-visor stays readable
+  drawMandoHelmet(ctx, 1.2, -0.2, 4.0, skin, glint);
+
+  // tracking scan ring at high level
+  if (lvl >= 2) {
+    ctx.strokeStyle = `rgba(255, 195, 110, ${0.14 + Math.sin(time * 2) * 0.05})`;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(0, 0, 12, 0, TAU);
+    ctx.arc(0, 0, 12.4, 0, TAU);
     ctx.stroke();
+  }
+  if (lvl >= 4) {
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 0.8;
+    ctx.setLineDash([2, 4]);
+    ctx.lineDashOffset = -time * 10;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14.4, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 }
 
@@ -11641,7 +12560,7 @@ export function drawAura(ctx, tower, S, time) {
   ctx.restore();
 }
 
-export function drawPreview(ctx, type, x, y, valid, time, S) {
+export function drawPreview(ctx, type, x, y, valid, time, S, theme = 'desert') {
   const def = TOWERS[type];
   if (!def) return;
   ctx.save();
@@ -11656,7 +12575,7 @@ export function drawPreview(ctx, type, x, y, valid, time, S) {
     ctx.save();
     ctx.globalAlpha = 0.7;
     ctx.filter = 'sepia(0.5) saturate(1.4) hue-rotate(-30deg)';
-    drawTower(ctx, fake, time, S, false, 0.85);
+    drawTower(ctx, fake, time, S, false, 0.85, theme);
     ctx.filter = 'none';
     ctx.restore();
     // red slash mark
@@ -11669,7 +12588,7 @@ export function drawPreview(ctx, type, x, y, valid, time, S) {
     ctx.lineTo(x - 8, y + 8);
     ctx.stroke();
   } else {
-    drawTower(ctx, fake, time, S, false, 0.8);
+    drawTower(ctx, fake, time, S, false, 0.8, theme);
     ctx.strokeStyle = 'rgba(160, 240, 160, 0.65)';
     ctx.lineWidth = 1.3;
     ctx.setLineDash([4, 4]);

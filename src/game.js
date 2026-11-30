@@ -1083,7 +1083,7 @@ export class Game {
     // tower shadows then towers
     for (const t of this.towers) drawTowerShadow(ctx, t, this.S);
     for (const t of this.towers) {
-      drawTower(ctx, t, this.realTime, this.S, this.selected === t, 1);
+      drawTower(ctx, t, this.realTime, this.S, this.selected === t, 1, this.map.theme);
     }
 
     // projectiles
@@ -1098,7 +1098,7 @@ export class Game {
 
     // placement preview
     if (this.preview && this.pendingType) {
-      drawPreview(ctx, this.preview.type, this.preview.nx * this.w, this.preview.ny * this.h, this.preview.valid, this.realTime, this.S);
+      drawPreview(ctx, this.preview.type, this.preview.nx * this.w, this.preview.ny * this.h, this.preview.valid, this.realTime, this.S, this.map.theme);
     }
 
     // base flash wash
