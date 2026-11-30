@@ -6,12 +6,14 @@ Create something awesome. Open the project, try it, and make it your own.
 
 Rebel Outpost is a landscape Star Wars tower-defense game built with plain HTML, CSS, and JavaScript. No build step or external assets are required. Choose a battlefield, hold the relay, and survive 25 waves.
 
-Four worlds are available, each with its own route, terrain, weather, and enemy army:
+Six worlds are available, each with its own route, terrain, weather, and enemy army:
 
 - **Tatooine · Outpost Relay** — womp rat packs, bantha stampedes, and a final krayt dragon.
 - **Hoth · Echo Base** — Ice Scrabbler packs, charging Tauntauns, and a wave-25 Wampa.
 - **Mustafar · Lava Refinery** — Xandank packs, heat-armoured Mustafarians, and a wave-25 Magma Beast.
 - **Endor · Shield Bunker** — Ewok warriors, tusked boar-wolves, and a towering Gorax.
+- **Kamino · Tipoca City** — Aqua Droids, gliding Aiwhas, and a wave-25 Giant Sea Monster. Towers can only be built on the floating platform pads.
+- **Geonosis · Red Canyons** — winged Geonosian warriors, charging Reeks, and a wave-25 Acklay.
 
 ```bash
 python3 -m http.server 8000
@@ -22,6 +24,7 @@ Then open <http://localhost:8000/>, tap **Play**, open **Campaign** from the com
 - **Drag** a tower card from the hangar onto the battlefield, or **tap** a card and then tap the map.
 - Tap a placed tower to upgrade it, change its priority, or sell it.
 - Send waves when you are ready; clearing one pays a credit bonus.
+- Tap **AUTO** beside the wave button to start automatic waves; tap the big wave button again to stop. A two-second countdown runs between auto waves.
 - Press **P** to pause, **Space** to send the next wave, and **1–6** to arm a tower.
 - Rotate a phone to landscape to play.
 

@@ -12405,16 +12405,44 @@ export function drawParticles(ctx, particles, waterOnly = false) {
     ctx.globalAlpha = Math.min(1, life * 1.4);
     if (p.kind === 'waterTrail') {
       const pulse = 0.92 + Math.sin((1 - life) * 9 + p.x * 0.04) * 0.08;
-      const rx = p.size * (1.35 + (1 - life) * 0.35) * pulse;
-      const ry = p.size * 0.58 * pulse;
-      ctx.globalAlpha = Math.min(0.58, life * 0.62);
-      ctx.fillStyle = 'rgba(80, 190, 220, 0.72)';
+      const rx = p.size * (1.45 + (1 - life) * 0.55) * pulse;
+      const ry = p.size * 0.62 * pulse;
+      const fade = Math.min(0.9, life * 0.95);
+
+      // Soft churned pool with a pale foam core.
+      ctx.globalAlpha = fade * 0.68;
+      const pool = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rx);
+      pool.addColorStop(0, 'rgba(210, 252, 255, 0.9)');
+      pool.addColorStop(0.42, 'rgba(98, 214, 240, 0.72)');
+      pool.addColorStop(1, 'rgba(48, 142, 184, 0)');
+      ctx.fillStyle = pool;
       ctx.beginPath();
       ctx.ellipse(p.x, p.y, rx, ry, 0, 0, TAU);
       ctx.fill();
-      ctx.globalAlpha *= 0.72;
-      ctx.strokeStyle = '#d4fbff';
-      ctx.lineWidth = Math.max(0.7, p.size * 0.055);
+
+      ctx.globalAlpha = fade * 0.82;
+      ctx.fillStyle = 'rgba(226, 253, 255, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, rx * 0.34, ry * 0.42, 0, 0, TAU);
+      ctx.fill();
+
+      // Two expanding rings sell the ripple as the pool fades out.
+      ctx.lineWidth = Math.max(0.8, p.size * 0.06);
+      ctx.strokeStyle = 'rgba(226, 253, 255, 0.95)';
+      ctx.globalAlpha = fade * 0.85;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, rx * 0.66, ry * 0.7, 0, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(128, 226, 247, 0.75)';
+      ctx.globalAlpha = fade * 0.55;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, rx * 0.96, ry * 0.94, 0, 0, TAU);
+      ctx.stroke();
+
+      // Leading glint keeps the newest edge of the wake crisp.
+      ctx.strokeStyle = '#ecffff';
+      ctx.globalAlpha = Math.min(0.9, life * 1.2);
+      ctx.lineWidth = Math.max(0.7, p.size * 0.045);
       ctx.beginPath();
       ctx.ellipse(p.x - p.size * 0.12, p.y - p.size * 0.08, rx * 0.56, ry * 0.48, 0, Math.PI * 1.08, Math.PI * 1.78);
       ctx.stroke();

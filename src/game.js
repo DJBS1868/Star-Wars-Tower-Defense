@@ -635,18 +635,18 @@ export class Game {
         if (e.type === 'aiwha') {
           e.waterTrailTimer -= dt;
           if (e.waterTrailTimer <= 0 && this.particles.length < 300) {
-            e.waterTrailTimer = 0.075 + Math.random() * 0.045;
-            const behind = e.radius * this.S * 0.58;
-            const side = (Math.random() - 0.5) * e.radius * this.S * 0.7;
+            e.waterTrailTimer = 0.055 + Math.random() * 0.035;
+            const behind = e.radius * this.S * 1.45;
+            const side = (Math.random() - 0.5) * e.radius * this.S * 1.05;
             this.particles.push({
               kind: 'waterTrail',
               x: e.x - Math.cos(e.angle) * behind - Math.sin(e.angle) * side,
               y: e.y - Math.sin(e.angle) * behind + Math.cos(e.angle) * side + e.radius * this.S * 0.45,
               vx: 0,
               vy: 0,
-              life: 0.9 + Math.random() * 0.35,
-              max: 1.25,
-              size: (e.radius * this.S) * (0.55 + Math.random() * 0.25),
+              life: 1.05 + Math.random() * 0.4,
+              max: 1.45,
+              size: (e.radius * this.S) * (0.68 + Math.random() * 0.28),
               color: '#79d9ee',
               glow: false,
               gravity: 0,
