@@ -222,7 +222,7 @@
 
       <div class="shop-body">
         <section id="buildPanel" class="build-panel">
-          <div class="panel-title"><span>HANGAR</span><span class="panel-hint">DRAG ONTO MAP</span></div>
+          <div class="panel-title"><span>HANGAR</span><span class="panel-hint">DRAG · SCROLL</span></div>
           <div id="towerList" class="tower-list" role="list"></div>
           <div class="wave-intel" id="waveIntel">
             <div class="panel-title"><span id="intelTitle">NEXT WAVE INTEL</span><span id="intelThreat" class="threat">LOW THREAT</span></div>
@@ -240,22 +240,39 @@
             </div>
             <button id="inspectClose" class="close-btn" aria-label="Close tower panel">&times;</button>
           </div>
-          <p id="inspectDesc" class="inspect-desc"></p>
-          <div class="stat-grid">
-            <div><span>DAMAGE</span><b id="statDamage">3</b></div>
-            <div><span>RANGE</span><b id="statRange">118</b></div>
-            <div><span>RATE</span><b id="statRate">2.4/s</b></div>
+          <div class="inspect-tabs" role="tablist" aria-label="Tower details">
+            <button class="inspect-tab" type="button" role="tab" data-inspect-tab="stats" aria-selected="false" aria-controls="inspectPanelStats" tabindex="-1">STATS</button>
+            <button class="inspect-tab is-active" type="button" role="tab" data-inspect-tab="upgrade" aria-selected="true" aria-controls="inspectPanelUpgrade">UPGRADE</button>
+            <button class="inspect-tab" type="button" role="tab" data-inspect-tab="orders" aria-selected="false" aria-controls="inspectPanelOrders" tabindex="-1">ORDERS</button>
           </div>
-          <button id="targetBtn" class="target-btn">
-            <span>PRIORITY</span><b id="targetMode">FIRST</b>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-          <button id="upgradeBtn" class="upgrade-btn">
-            <span class="up-label">UPGRADE TO LEVEL 2</span>
-            <span class="up-cost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v10M9 9h6M9 15h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b id="upgradeCost">80</b></span>
-            <span class="up-delta" id="upgradeDelta">+2 DMG</span>
-          </button>
-          <button id="sellBtn" class="sell-btn">SELL <span id="sellValue">63</span></button>
+          <div class="inspect-body">
+            <div id="inspectPanelStats" class="inspect-tabpanel hidden" role="tabpanel" data-inspect-panel="stats">
+              <p id="inspectDesc" class="inspect-desc"></p>
+              <div class="stat-grid">
+                <div><span>DAMAGE</span><b id="statDamage">3</b></div>
+                <div><span>RANGE</span><b id="statRange">118</b></div>
+                <div><span>RATE</span><b id="statRate">2.4/s</b></div>
+              </div>
+              <div class="inspect-meta"><span>FIELD STATUS</span><b id="inspectStatus">LEVEL 1 · RAPID FIRE</b></div>
+            </div>
+            <div id="inspectPanelUpgrade" class="inspect-tabpanel" role="tabpanel" data-inspect-panel="upgrade">
+              <div class="tier-track" id="tierTrack" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+              <button id="upgradeBtn" class="upgrade-btn">
+                <span class="up-label">UPGRADE TO LEVEL 2</span>
+                <span class="up-cost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v10M9 9h6M9 15h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b id="upgradeCost">80</b></span>
+                <span class="up-delta" id="upgradeDelta">+2 DMG</span>
+              </button>
+              <div id="upgradePreview" class="upgrade-preview"></div>
+            </div>
+            <div id="inspectPanelOrders" class="inspect-tabpanel hidden" role="tabpanel" data-inspect-panel="orders">
+              <p class="inspect-hint">Choose which enemy this unit engages first.</p>
+              <button id="targetBtn" class="target-btn">
+                <span>PRIORITY</span><b id="targetMode">FIRST</b>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+              <button id="sellBtn" class="sell-btn">SELL <span id="sellValue">63</span></button>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -418,7 +435,7 @@
             <svg class="side-hangar-art" viewBox="0 0 220 180" aria-hidden="true"><use href="#ship-xw"/></svg>
             <span class="side-head"><span class="section-tag">HANGAR</span><span class="side-arrow">→</span></span>
             <span class="side-title">UNIT UPGRADES</span>
-            <span class="side-desc">Six Rebel classes, four upgrade tiers each. Review field roles before deployment.</span>
+            <span class="side-desc">Twelve field classes, four upgrade tiers each. Browse the roster by role before deployment.</span>
             <span id="hubTowerPreview" class="hub-tower-preview" aria-hidden="true"></span>
           </button>
 
@@ -731,7 +748,7 @@
           <div class="page-title">
             <span class="start-eyebrow"><span></span>REBEL HANGAR<span></span></span>
             <h1>THE HANGAR</h1>
-            <p>Six field classes. Four upgrade tiers. Review the roster before you deploy.</p>
+            <p>Twelve field classes. Four upgrade tiers. Filter the roster, then deploy.</p>
           </div>
           <span class="menu-side-note"><b>12</b> UNITS ONLINE<br />LEVELS 1–4</span>
         </div>
@@ -744,10 +761,11 @@
           <span class="hangar-stamp">LEVEL 1–4</span>
         </div>
 
-        <div id="hangarRoster" class="hangar-roster"></div>
+        <div id="hangarTabs" class="hangar-tabs" role="tablist" aria-label="Filter unit roster"></div>
+        <div id="hangarRoster" class="hangar-roster" role="tabpanel" aria-live="polite"></div>
 
         <div class="hangar-foot">
-          <span>ALL TWELVE UNIT CLASSES ARE AVAILABLE IN EVERY MISSION</span>
+          <span id="hangarFootNote">ALL TWELVE UNIT CLASSES ARE AVAILABLE IN EVERY MISSION</span>
         </div>
       </main>
 
