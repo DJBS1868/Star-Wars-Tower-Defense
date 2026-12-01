@@ -510,6 +510,16 @@ export const TOWER_ORDER = [
   'wookiee', 'droideka', 'shaman', 'assassin', 'sith', 'flame',
 ];
 
+/* Hangar filter tabs. Every class belongs to exactly one field role so the
+   four role tabs always add up to the full roster. */
+export const TOWER_GROUPS = [
+  { id: 'all', label: 'ALL', types: TOWER_ORDER },
+  { id: 'blasters', label: 'BLASTERS', types: ['scout', 'laser', 'droideka'] },
+  { id: 'heavy', label: 'HEAVY', types: ['rocket', 'bounty', 'assassin'] },
+  { id: 'control', label: 'CONTROL', types: ['ion', 'shaman', 'flame'] },
+  { id: 'melee', label: 'MELEE', types: ['jedi', 'wookiee', 'sith'] },
+];
+
 export const TARGET_MODES = [
   { id: 'first', label: 'FIRST', desc: 'Closest to the relay' },
   { id: 'last', label: 'LAST', desc: 'Furthest back' },

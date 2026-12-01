@@ -2,7 +2,7 @@
    UI wiring, drag & drop, input, loop
    ============================================================ */
 
-import { TOWERS, TOWER_ORDER, TARGET_MODES, getMap, MAPS, MAP_ORDER, makeWave, waveRoster, ENEMY_TYPES, waveReward, towerLevel, sellValue } from './data.js';
+import { TOWERS, TOWER_ORDER, TOWER_GROUPS, TARGET_MODES, getMap, MAPS, MAP_ORDER, makeWave, waveRoster, ENEMY_TYPES, waveReward, towerLevel, sellValue } from './data.js';
 import { Game } from './game.js';
 import { towerThumbnail } from './art.js';
 import { AudioEngine } from './audio.js';
@@ -36,6 +36,8 @@ let ghostVisible = false;
 let activeCard = null;
 let bestWave = Number(localStorage.getItem('to-best') || 0);
 let selectedMap = getMap(localStorage.getItem('to-map') || MAP_ORDER[0]);
+let hangarGroup = 'all';
+let hangarStats = [];
 
 const callbacks = {
   toast: (message, type) => toast(message, type),
@@ -100,11 +102,104 @@ function refreshTowerThumbs() {
   }
 }
 
+function hangarCardMarkup({ type, def, power, range, rate }, max) {
+  const pct = (v, m) => Math.round(18 + (v / m) * 82);
+  const bar = (label, v, m) => `<span><em>${label}</em><i><b style="width:${pct(v, m)}%"></b></i></span>`;
+  return `<article class="hangar-card" style="--accent:${def.color}">
+    <span class="hangar-card-glow" aria-hidden="true"></span>
+    <span class="hangar-watermark" aria-hidden="true">${towerThumb(type, 160)}</span>
+    <div class="hangar-card-top">
+      <span class="hangar-card-icon">${towerThumb(type, 96)}</span>
+      <div class="hangar-card-id">
+        <span class="hangar-role">${def.role}</span>
+        <b>${def.name}</b>
+        <small>${def.cost} CR TO DEPLOY · KEY ${def.hotkey}</small>
+      </div>
+      <span class="hangar-tier">TIER 1–4</span>
+    </div>
+    <p>${def.desc}</p>
+    <div class="hangar-meters">
+      ${bar('DMG', power, max.power)}
+      ${bar('RNG', range, max.range)}
+      ${bar('RATE', rate, max.rate)}
+    </div>
+    <div class="hangar-pips">
+      <i class="on"></i><i></i><i></i><i></i>
+      <span>FIELD UPGRADES</span>
+    </div>
+  </article>`;
+}
+
+function syncHangarTabs() {
+  for (const tab of $('#hangarTabs')?.children || []) {
+    const active = tab.dataset.hangarGroup === hangarGroup;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  }
+}
+
+function selectHangarGroup(groupId, focus = false) {
+  if (hangarGroup === groupId || !TOWER_GROUPS.some(group => group.id === groupId)) return;
+  hangarGroup = groupId;
+  audio.ui();
+  syncHangarTabs();
+  renderHangarRoster();
+  if (focus) $(`[data-hangar-group="${groupId}"]`)?.focus();
+}
+
+function renderHangarTabs() {
+  const tabs = $('#hangarTabs');
+  if (!tabs) return;
+  tabs.innerHTML = TOWER_GROUPS.map((group) => `
+    <button class="hangar-tab${group.id === hangarGroup ? ' is-active' : ''}" type="button" role="tab"
+      data-hangar-group="${group.id}" aria-selected="${group.id === hangarGroup}" aria-controls="hangarRoster"
+      tabindex="${group.id === hangarGroup ? '0' : '-1'}">
+      <span>${group.label}</span><b>${group.types.length}</b>
+    </button>`).join('');
+
+  const tabButtons = [...tabs.children];
+  for (const tab of tabButtons) {
+    tab.addEventListener('click', () => selectHangarGroup(tab.dataset.hangarGroup));
+    tab.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const index = tabButtons.indexOf(tab);
+      const step = e.key === 'ArrowRight' ? 1 : -1;
+      const next = tabButtons[(index + step + tabButtons.length) % tabButtons.length];
+      selectHangarGroup(next.dataset.hangarGroup, true);
+    });
+  }
+}
+
+function renderHangarRoster() {
+  const roster = $('#hangarRoster');
+  if (!roster) return;
+  const group = TOWER_GROUPS.find(g => g.id === hangarGroup) || TOWER_GROUPS[0];
+  const max = {
+    power: Math.max(...hangarStats.map(s => s.power)),
+    range: Math.max(...hangarStats.map(s => s.range)),
+    rate: Math.max(...hangarStats.map(s => s.rate)),
+  };
+  const visible = new Set(group.types);
+  roster.innerHTML = hangarStats
+    .filter(stat => visible.has(stat.type))
+    .map(stat => hangarCardMarkup(stat, max))
+    .join('');
+  roster.scrollTop = 0;
+  const note = $('#hangarFootNote');
+  if (note) {
+    note.textContent = group.id === 'all'
+      ? `SHOWING ALL ${hangarStats.length} UNIT CLASSES · SCROLL TO BROWSE`
+      : `${group.types.length} ${group.label} CLASSES · ALL ${hangarStats.length} AVAILABLE IN EVERY MISSION`;
+  }
+}
+
 function renderMenuRoster() {
   const preview = TOWER_ORDER.map(type => `<span class="hub-mini-icon">${towerThumb(type, 64)}</span>`).join('');
   if ($('#hubTowerPreview')) $('#hubTowerPreview').innerHTML = preview;
 
-  const stats = TOWER_ORDER.map((type) => {
+  hangarStats = TOWER_ORDER.map((type) => {
     const def = TOWERS[type];
     return {
       type, def,
@@ -113,39 +208,8 @@ function renderMenuRoster() {
       rate: 1 / def.cooldown[3],
     };
   });
-  const max = {
-    power: Math.max(...stats.map(s => s.power)),
-    range: Math.max(...stats.map(s => s.range)),
-    rate: Math.max(...stats.map(s => s.rate)),
-  };
-  const pct = (v, m) => Math.round(18 + (v / m) * 82);
-
-  $('#hangarRoster').innerHTML = stats.map(({ type, def, power, range, rate }) => {
-    const bar = (label, v, m) => `<span><em>${label}</em><i><b style="width:${pct(v, m)}%"></b></i></span>`;
-    return `<article class="hangar-card" style="--accent:${def.color}">
-      <span class="hangar-card-glow" aria-hidden="true"></span>
-      <span class="hangar-watermark" aria-hidden="true">${towerThumb(type, 160)}</span>
-      <div class="hangar-card-top">
-        <span class="hangar-card-icon">${towerThumb(type, 96)}</span>
-        <div class="hangar-card-id">
-          <span class="hangar-role">${def.role}</span>
-          <b>${def.name}</b>
-          <small>${def.cost} CR TO DEPLOY · KEY ${def.hotkey}</small>
-        </div>
-        <span class="hangar-tier">TIER 1–4</span>
-      </div>
-      <p>${def.desc}</p>
-      <div class="hangar-meters">
-        ${bar('DMG', power, max.power)}
-        ${bar('RNG', range, max.range)}
-        ${bar('RATE', rate, max.rate)}
-      </div>
-      <div class="hangar-pips">
-        <i class="on"></i><i></i><i></i><i></i>
-        <span>FIELD UPGRADES</span>
-      </div>
-    </article>`;
-  }).join('');
+  renderHangarTabs();
+  renderHangarRoster();
 }
 
 function setSelectedMap(map) {
@@ -252,27 +316,37 @@ function onCardDown(e, type, card) {
   if (e.button !== undefined && e.button !== 0) return;
   if (!game.started) return;
   if (game.phase === 'victory' || game.phase === 'defeat') return;
-  e.preventDefault();
+  const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+  // On touch, leave the default gesture alone so a vertical swipe can scroll
+  // the hangar drawer. Mouse drags can suppress selection immediately.
+  if (!touch) e.preventDefault();
   audio.ensure();
-  const def = TOWERS[type];
-  if (game.credits < def.cost) {
-    audio.error();
-    toast(`Need ${def.cost - game.credits} more credits for ${def.short}`, 'bad');
-    return;
-  }
   drag = {
     type,
     card,
     startX: e.clientX,
     startY: e.clientY,
     moved: false,
+    touch,
     pointerId: e.pointerId,
     captured: false,
   };
-  try {
-    card.setPointerCapture(e.pointerId);
-    drag.captured = true;
-  } catch {}
+  // Pointer capture is only needed for mouse drags; capturing a touch pointer
+  // can fight the browser's native scroll gesture.
+  if (!touch) {
+    try {
+      card.setPointerCapture(e.pointerId);
+      drag.captured = true;
+    } catch {}
+  }
+}
+
+function affordCard(type) {
+  const def = TOWERS[type];
+  if (game.credits >= def.cost) return true;
+  audio.error();
+  toast(`Need ${def.cost - game.credits} more credits for ${def.short}`, 'bad');
+  return false;
 }
 
 window.addEventListener('pointermove', (e) => {
@@ -280,7 +354,19 @@ window.addEventListener('pointermove', (e) => {
   if (!drag.moved) {
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
-    if (Math.hypot(dx, dy) < 7) return;
+    if (drag.touch && Math.abs(dy) > 9 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+      // Clearly a vertical swipe: cancel the drag and let the drawer scroll.
+      drag = null;
+      return;
+    }
+    if (Math.hypot(dx, dy) < 8) return;
+    if (!affordCard(drag.type)) {
+      const d = drag;
+      drag = null;
+      try { if (d.captured && d.card.hasPointerCapture(d.pointerId)) d.card.releasePointerCapture(d.pointerId); } catch {}
+      d.card.classList.remove('dragging');
+      return;
+    }
     drag.moved = true;
     audio.ensure();
     // close inspector + arm the tower
@@ -324,6 +410,7 @@ window.addEventListener('pointerup', (e) => {
   ghostVisible = false;
 
   if (!d.moved) {
+    if (!affordCard(d.type)) return;
     // tap on the card → arm placement for the next map tap
     if (selectedType === d.type) {
       cancelPlacement();
@@ -424,6 +511,48 @@ canvas.addEventListener('pointerleave', () => {
 
 /* ---------------- inspector ---------------- */
 
+const INSPECT_TABS = ['stats', 'upgrade', 'orders'];
+
+function setInspectTab(tab, focus = false) {
+  if (!INSPECT_TABS.includes(tab)) tab = 'upgrade';
+  for (const btn of document.querySelectorAll('[data-inspect-tab]')) {
+    const active = btn.dataset.inspectTab === tab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+    btn.tabIndex = active ? 0 : -1;
+  }
+  for (const panel of document.querySelectorAll('[data-inspect-panel]')) {
+    panel.classList.toggle('hidden', panel.dataset.inspectPanel !== tab);
+  }
+  if (focus) $(`[data-inspect-tab="${tab}"]`)?.focus();
+}
+
+const inspectTabButtons = [...document.querySelectorAll('[data-inspect-tab]')];
+for (const btn of inspectTabButtons) {
+  btn.addEventListener('click', () => {
+    setInspectTab(btn.dataset.inspectTab);
+    audio.ui();
+  });
+  btn.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const index = inspectTabButtons.indexOf(btn);
+    const step = e.key === 'ArrowRight' ? 1 : -1;
+    const next = inspectTabButtons[(index + step + inspectTabButtons.length) % inspectTabButtons.length];
+    setInspectTab(next.dataset.inspectTab, true);
+  });
+}
+setInspectTab('upgrade');
+
+function formatStat(value) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+function signedStat(value, decimals = 0) {
+  const shown = decimals ? value.toFixed(decimals) : String(Math.round(value));
+  return `${value >= 0 ? '+' : ''}${shown}`;
+}
+
 function selectTower(tower, quiet = false) {
   if (!tower) return;
   game.selectTower(tower);
@@ -452,14 +581,17 @@ function refreshInspector() {
   $('#inspectIcon').innerHTML = towerThumb(t.type, 96);
   $('#inspectName').textContent = def.name;
   $('#inspectLevel').textContent = `LEVEL ${t.level} / 4  ·  ${def.role}`;
+  $('#inspectStatus').textContent = `LEVEL ${t.level} OF 4 · ${def.role}`;
   $('#inspectDesc').textContent = def.desc;
-  $('#statDamage').textContent = lv.damage % 1 === 0 ? lv.damage : lv.damage.toFixed(1);
+  $('#statDamage').textContent = formatStat(lv.damage);
   $('#statRange').textContent = Math.round(lv.range);
   $('#statRate').textContent = `${(1 / lv.cooldown).toFixed(1)}/s`;
+  $('#tierTrack').innerHTML = [1, 2, 3, 4].map(step => `<i class="${step <= t.level ? 'on' : ''}"></i>`).join('');
   const mode = TARGET_MODES.find(m => m.id === t.mode) || TARGET_MODES[0];
   $('#targetMode').textContent = mode.label;
   $('#targetBtn').title = `Priority: ${mode.desc}. Tap to change.`;
   const up = $('#upgradeBtn');
+  const preview = $('#upgradePreview');
   if (lv.nextLevel) {
     up.classList.remove('maxed');
     up.classList.toggle('disabled', game.credits < lv.upgrade);
@@ -467,6 +599,16 @@ function refreshInspector() {
     up.querySelector('.up-cost').innerHTML = `${COIN}<b id="upgradeCost">${fmt(lv.upgrade)}</b>`;
     $('#upgradeDelta').textContent = lv.note;
     up.title = `Upgrade for ${lv.upgrade} credits: ${lv.note}`;
+    const next = towerLevel(t.type, lv.nextLevel);
+    const rateDelta = (1 / next.cooldown) - (1 / lv.cooldown);
+    const damageDelta = next.damage - lv.damage;
+    preview.innerHTML = `
+      <div class="up-preview-head"><span>NEXT TIER</span><b>LEVEL ${lv.nextLevel}</b></div>
+      <div class="up-preview-grid">
+        <div><span>DMG</span><b>${formatStat(next.damage)}</b><em>${signedStat(damageDelta, Number.isInteger(damageDelta) ? 0 : 1)}</em></div>
+        <div><span>RNG</span><b>${Math.round(next.range)}</b><em>${signedStat(next.range - lv.range)}</em></div>
+        <div><span>RATE</span><b>${(1 / next.cooldown).toFixed(1)}/s</b><em>${signedStat(rateDelta, 1)}</em></div>
+      </div>`;
   } else {
     up.classList.add('maxed');
     up.classList.remove('disabled');
@@ -474,6 +616,7 @@ function refreshInspector() {
     up.querySelector('.up-cost').innerHTML = '<b>MAX</b>';
     $('#upgradeDelta').textContent = 'This tower is fully upgraded';
     up.title = 'Fully upgraded';
+    preview.innerHTML = '<div class="up-preview-head"><span>TIER STATUS</span><b>MAX</b></div><div class="up-preview-max">Fully upgraded — no further field upgrades.</div>';
   }
   $('#sellValue').textContent = fmt(sellValue(t));
 }
