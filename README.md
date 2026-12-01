@@ -19,13 +19,15 @@ Six worlds are available, each with its own route, terrain, weather, and enemy a
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/>, tap **Play**, open **Campaign** from the command center, select a world, and deploy. Visit the **Hangar** to review all six unit classes before a run.
+Then open <http://localhost:8000/>, tap **Play**, open **Campaign** from the command center, select a world, and deploy. Visit the **Hangar** to review all twelve unit classes before a run.
+
+The roster is built around clearly different silhouettes: **Trooper Nest**, **Ion Cannon**, **Rocket Pod**, **Laser Lance**, **Jedi Sentinel**, **Bounty Hunter**, **Wookiee Warrior**, **Droideka**, **Ewok Shaman**, **Assassin Droid**, **Sith Acolyte**, and **Flame Trooper**. Every model is re-skinned for the world you fight on, and the shop, hangar, and inspector previews use the same renderer as the battlefield.
 
 - **Drag** a tower card from the hangar onto the battlefield, or **tap** a card and then tap the map.
 - Tap a placed tower to upgrade it, change its priority, or sell it.
 - Send waves when you are ready; clearing one pays a credit bonus.
 - Tap **AUTO** beside the wave button to start automatic waves; tap the big wave button again to stop. A two-second countdown runs between auto waves.
-- Press **P** to pause, **Space** to send the next wave, and **1–6** to arm a tower.
+- Press **P** to pause, **Space** to send the next wave, and **1–9 / 0 / Q / E** to arm a tower.
 - Rotate a phone to landscape to play.
 
 <!-- omgithub:readme:start -->

@@ -405,6 +405,9 @@ export class Game {
       slowT: 0,
       slowFactor: 0,
       hitFlash: 0,
+      burnT: 0,
+      burnDps: 0,
+      burnTick: 0,
       phase: Math.random() * TAU,
       waterTrailTimer: 0,
       dead: false,
@@ -620,6 +623,16 @@ export class Game {
     for (const e of this.enemies) {
       if (e.dead) continue;
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+      if (e.burnT > 0) {
+        e.burnT = Math.max(0, e.burnT - dt);
+        e.burnTick -= dt;
+        if (e.burnTick <= 0) {
+          e.burnTick = 0.5;
+          this.damageEnemy(e, e.burnDps * 0.5, { trueDamage: true });
+          if (e.dead) continue;
+          this.spark(e.x, e.y, 2, '#ff9a4d', 1.5);
+        }
+      }
       if (e.slowT > 0) {
         e.slowT -= dt;
         if (e.slowT <= 0) { e.slowT = 0; e.slowFactor = 0; }
@@ -718,7 +731,8 @@ export class Game {
 
   muzzle(t, target) {
     const a = Math.atan2(target.y - t.y, target.x - t.x);
-    const d = (t.type === 'bounty' ? 23 : 17) * this.S;
+    const far = t.type === 'bounty' || t.type === 'assassin';
+    const d = (far ? 23 : t.type === 'flame' ? 18 : 17) * this.S;
     return { x: t.x + Math.cos(a) * d, y: t.y + Math.sin(a) * d, angle: a };
   }
 
@@ -763,24 +777,49 @@ export class Game {
           .sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y));
         for (let i = 0; i < extra && i < near.length; i++) hits.push(near[i]);
       }
+      const beamColor = def.beamColor || '#ff6252';
       let fx = muzzle;
       for (const e of hits) {
-        this.effects.push({ kind: 'beam', x1: fx.x, y1: fx.y, x2: e.x, y2: e.y, color: '#ff6252', width: 3.1 * this.S, life: 0.11, max: 0.11 });
+        this.effects.push({ kind: 'beam', x1: fx.x, y1: fx.y, x2: e.x, y2: e.y, color: beamColor, width: 3.1 * this.S, life: 0.11, max: 0.11 });
         this.damageEnemy(e, t.damage, { tower: t });
-        this.spark(e.x, e.y, 3, '#ffab7f', 2.4);
+        this.spark(e.x, e.y, 3, beamColor, 2.4);
         fx = { x: e.x, y: e.y };
       }
       this.audio.shot('laser');
-      this.effects.push({ kind: 'flash', x: muzzle.x, y: muzzle.y, r: 14 * this.S, color: 'rgba(255, 110, 90, 0.5)', life: 0.1, max: 0.1 });
+      this.effects.push({ kind: 'flash', x: muzzle.x, y: muzzle.y, r: 14 * this.S, color: beamColor, life: 0.1, max: 0.1 });
     } else if (def.attack === 'sniper') {
-      const bonus = ENEMY_TYPES[target.type].boss ? def.bossBonus : 1;
+      const bonus = ENEMY_TYPES[target.type].boss ? (def.bossBonus || 1) : 1;
       const dmg = t.damage * bonus;
-      this.effects.push({ kind: 'beam', x1: muzzle.x, y1: muzzle.y, x2: target.x, y2: target.y, color: '#ffce7c', width: 2.2 * this.S, life: 0.16, max: 0.16 });
-      this.effects.push({ kind: 'flash', x: target.x, y: target.y, r: 22 * this.S, color: 'rgba(255, 220, 150, 0.55)', life: 0.18, max: 0.18 });
-      this.damageEnemy(target, dmg, { tower: t });
-      this.spark(target.x, target.y, 8, '#ffd98a', 2.8);
+      const beamColor = def.beamColor || '#ffce7c';
+      this.effects.push({ kind: 'beam', x1: muzzle.x, y1: muzzle.y, x2: target.x, y2: target.y, color: beamColor, width: 2.2 * this.S, life: 0.16, max: 0.16 });
+      this.effects.push({ kind: 'flash', x: target.x, y: target.y, r: 22 * this.S, color: beamColor, life: 0.18, max: 0.18 });
+      this.damageEnemy(target, dmg, { tower: t, trueDamage: !!def.pierceArmor });
+      this.spark(target.x, target.y, 8, beamColor, 2.8);
       this.audio.shot('sniper');
       this.shake = Math.max(this.shake, ENEMY_TYPES[target.type].boss ? 2.5 : 0.7);
+    } else if (def.attack === 'flame') {
+      const R = t.range * this.S;
+      const cone = t.cone || def.cone?.[0] || 0.72;
+      const angle = Math.atan2(target.y - t.y, target.x - t.x);
+      let hurt = 0;
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        const dist = Math.hypot(e.x - t.x, e.y - t.y);
+        if (dist > R + e.radius * this.S) continue;
+        let da = Math.atan2(e.y - t.y, e.x - t.x) - angle;
+        while (da > Math.PI) da -= TAU;
+        while (da < -Math.PI) da += TAU;
+        const pad = Math.atan2(e.radius * this.S, Math.max(1, dist));
+        if (Math.abs(da) > cone + pad) continue;
+        this.damageEnemy(e, t.damage, { tower: t });
+        e.burnT = Math.max(e.burnT || 0, t.burnDuration || 1.8);
+        e.burnDps = Math.max(e.burnDps || 0, t.burn || 0);
+        e.burnTick = Math.min(e.burnTick || 0.5, 0.25);
+        hurt++;
+      }
+      this.effects.push({ kind: 'flame', x: t.x, y: t.y, angle, r: R, cone, life: 0.22, max: 0.22 });
+      this.effects.push({ kind: 'flash', x: muzzle.x, y: muzzle.y, r: 12 * this.S, color: 'rgba(255, 170, 70, 0.55)', life: 0.1, max: 0.1 });
+      if (hurt > 0) this.audio.shot('flame');
     } else if (def.attack === 'aura') {
       const R2 = (t.range * this.S) ** 2;
       let hurt = 0;
@@ -792,8 +831,8 @@ export class Game {
         }
       }
       const slashAngle = this.time * 3 + t.phase;
-      this.effects.push({ kind: 'slash', x: t.x, y: t.y, r: t.range * this.S * 0.92, a0: slashAngle, a1: slashAngle + 1.9, color: '#8fd6ff', width: 3 * this.S, life: 0.16, max: 0.16 });
-      if (hurt > 0) this.audio.shot('jedi');
+      this.effects.push({ kind: 'slash', x: t.x, y: t.y, r: t.range * this.S * 0.92, a0: slashAngle, a1: slashAngle + 1.9, color: def.effectColor || '#8fd6ff', width: 3 * this.S, life: 0.16, max: 0.16 });
+      if (hurt > 0) this.audio.shot(def.auraSound || 'jedi');
     }
   }
 
@@ -1069,7 +1108,7 @@ export class Game {
       drawRange(ctx, t.x, t.y, t.range * this.S, color, 0.85);
     }
     for (const t of this.towers) {
-      if (t.type === 'jedi') drawAura(ctx, t, this.S, this.realTime);
+      if (t.type === 'jedi' || t.type === 'sith' || t.type === 'wookiee') drawAura(ctx, t, this.S, this.realTime);
     }
 
     // Aiwhas leave fading pools across the sea beneath their flight path.

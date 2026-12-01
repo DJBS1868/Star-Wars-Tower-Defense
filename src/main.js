@@ -4,6 +4,7 @@
 
 import { TOWERS, TOWER_ORDER, TARGET_MODES, getMap, MAPS, MAP_ORDER, makeWave, waveRoster, ENEMY_TYPES, waveReward, towerLevel, sellValue } from './data.js';
 import { Game } from './game.js';
+import { towerThumbnail } from './art.js';
 import { AudioEngine } from './audio.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -81,8 +82,26 @@ function syncMenuLabels() {
   document.querySelectorAll('.best-run').forEach((el) => { el.textContent = bestText; });
 }
 
+function uiTheme() {
+  return (game && game.started && game.map) ? game.map.theme : selectedMap.theme;
+}
+
+function towerThumb(type, size, cls = '') {
+  const src = towerThumbnail(type, uiTheme(), size);
+  return `<img class="tower-thumb${cls ? ` ${cls}` : ''}" data-tower-thumb="${type}" data-thumb-size="${size}" src="${src}" alt="" draggable="false">`;
+}
+
+function refreshTowerThumbs() {
+  const theme = uiTheme();
+  for (const img of document.querySelectorAll('img[data-tower-thumb]')) {
+    const type = img.dataset.towerThumb;
+    const size = Number(img.dataset.thumbSize || 96);
+    img.src = towerThumbnail(type, theme, size);
+  }
+}
+
 function renderMenuRoster() {
-  const preview = TOWER_ORDER.map(type => `<span class="hub-mini-icon">${TOWERS[type].icon}</span>`).join('');
+  const preview = TOWER_ORDER.map(type => `<span class="hub-mini-icon">${towerThumb(type, 64)}</span>`).join('');
   if ($('#hubTowerPreview')) $('#hubTowerPreview').innerHTML = preview;
 
   const stats = TOWER_ORDER.map((type) => {
@@ -101,13 +120,13 @@ function renderMenuRoster() {
   };
   const pct = (v, m) => Math.round(18 + (v / m) * 82);
 
-  $('#hangarRoster').innerHTML = stats.map(({ def, power, range, rate }) => {
+  $('#hangarRoster').innerHTML = stats.map(({ type, def, power, range, rate }) => {
     const bar = (label, v, m) => `<span><em>${label}</em><i><b style="width:${pct(v, m)}%"></b></i></span>`;
     return `<article class="hangar-card" style="--accent:${def.color}">
       <span class="hangar-card-glow" aria-hidden="true"></span>
-      <span class="hangar-watermark" aria-hidden="true">${def.icon}</span>
+      <span class="hangar-watermark" aria-hidden="true">${towerThumb(type, 160)}</span>
       <div class="hangar-card-top">
-        <span class="hangar-card-icon">${def.icon}</span>
+        <span class="hangar-card-icon">${towerThumb(type, 96)}</span>
         <div class="hangar-card-id">
           <span class="hangar-role">${def.role}</span>
           <b>${def.name}</b>
@@ -152,6 +171,8 @@ function setSelectedMap(map) {
     if (scenery.getAttribute('src') !== nextScene) scenery.src = nextScene;
   }
   syncMenuLabels();
+  renderMenuRoster();
+  refreshTowerThumbs();
 }
 
 function pointToMap(clientX, clientY) {
@@ -194,10 +215,10 @@ function buildCards() {
     card.dataset.type = type;
     card.setAttribute('role', 'listitem');
     card.setAttribute('aria-label', `${def.name}, ${def.cost} credits`);
-    card.title = `${def.name} — ${def.cost} credits\n${def.desc}\nDrag onto the map or tap, then tap the sand.`;
+    card.title = `${def.name} — ${def.cost} credits\n${def.desc}\nDrag onto the map or tap, then tap a build spot.`;
     card.innerHTML = `
       <span class="hotkey">${def.hotkey}</span>
-      <span class="tower-icon">${def.icon}</span>
+      <span class="tower-icon">${towerThumb(type, 96)}</span>
       <span class="tower-name">${def.short}</span>
       <span class="cost">${COIN}${def.cost}</span>
     `;
@@ -270,7 +291,7 @@ window.addEventListener('pointermove', (e) => {
     setArmed(drag.type);
     drag.card.classList.add('dragging');
     dragGhost.innerHTML = `
-      <span class="tower-icon">${TOWERS[drag.type].icon}</span>
+      <span class="tower-icon">${towerThumb(drag.type, 64)}</span>
       <span class="ghost-name">${TOWERS[drag.type].short}</span>
       <span class="ghost-cost">${COIN}${TOWERS[drag.type].cost}</span>`;
     dragGhost.classList.remove('hidden');
@@ -312,7 +333,7 @@ window.addEventListener('pointerup', (e) => {
       selectedType = d.type;
       setArmed(d.type);
       audio.ui();
-      toast(`Tap the sand to deploy ${TOWERS[d.type].short}`);
+      toast(`Tap a build spot to deploy ${TOWERS[d.type].short}`);
     }
     return;
   }
@@ -428,7 +449,7 @@ function refreshInspector() {
   if (!t) { closeInspector(true); return; }
   const def = TOWERS[t.type];
   const lv = towerLevel(t.type, t.level);
-  $('#inspectIcon').innerHTML = def.icon;
+  $('#inspectIcon').innerHTML = towerThumb(t.type, 96);
   $('#inspectName').textContent = def.name;
   $('#inspectLevel').textContent = `LEVEL ${t.level} / 4  ·  ${def.role}`;
   $('#inspectDesc').textContent = def.desc;
@@ -1067,9 +1088,9 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'a' || e.key === 'A') {
     toggleAutoWave(); return;
   }
-  const idx = Number(e.key);
-  if (idx >= 1 && idx <= TOWER_ORDER.length) {
-    const type = TOWER_ORDER[idx - 1];
+  const key = e.key.toLowerCase();
+  const type = TOWER_ORDER.find(t => TOWERS[t].hotkey.toLowerCase() === key);
+  if (type) {
     if (game.credits < TOWERS[type].cost) {
       audio.error();
       toast(`Need ${TOWERS[type].cost - game.credits} more credits for ${TOWERS[type].short}`, 'bad');
@@ -1081,7 +1102,7 @@ window.addEventListener('keydown', (e) => {
     selectedType = type;
     setArmed(type);
     audio.ui();
-    toast(`Tap the sand to deploy ${TOWERS[type].short}`);
+    toast(`Tap a build spot to deploy ${TOWERS[type].short}`);
     return;
   }
   if (e.key === ' ' || e.key === 'Enter') {
