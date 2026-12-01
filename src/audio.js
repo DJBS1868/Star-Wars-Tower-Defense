@@ -187,6 +187,15 @@ export class AudioEngine {
     } else if (kind === 'jedi') {
       this.tone({ freq: 160, endFreq: 120, type: 'sawtooth', dur: 0.28, gain: 0.028, filter: { type: 'lowpass', freq: 600 } });
       this.tone({ freq: 740, endFreq: 480, type: 'sine', dur: 0.16, gain: 0.026 });
+    } else if (kind === 'wookiee') {
+      this.tone({ freq: 180, endFreq: 72, type: 'sawtooth', dur: 0.22, gain: 0.04, filter: { type: 'lowpass', freq: 900 } });
+      this.tone({ freq: 92, endFreq: 58, type: 'square', dur: 0.18, gain: 0.022 });
+    } else if (kind === 'sith') {
+      this.tone({ freq: 240, endFreq: 110, type: 'sawtooth', dur: 0.2, gain: 0.03, filter: { type: 'lowpass', freq: 520 } });
+      this.tone({ freq: 620, endFreq: 320, type: 'square', dur: 0.12, gain: 0.018 });
+    } else if (kind === 'flame') {
+      this.noise({ dur: 0.3, gain: 0.05, freq: 1400, q: 0.4, type: 'lowpass' });
+      this.tone({ freq: 160, endFreq: 90, type: 'sine', dur: 0.22, gain: 0.018 });
     }
   }
 
